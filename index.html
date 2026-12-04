@@ -1,0 +1,2060 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#17181d">
+  <title>藏序 · B站收藏整理助手</title>
+  <style>
+    :root {
+      --pink: #fb7299;
+      --pink-dark: #e85d86;
+      --pink-soft: #fff0f4;
+      --ink: #20222a;
+      --muted: #7d8190;
+      --line: #ececf1;
+      --canvas: #f6f7fa;
+      --card: #ffffff;
+      --purple: #7767e8;
+      --green: #24a383;
+      --shadow: 0 8px 30px rgba(31, 35, 48, .055);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--canvas);
+      font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea, select { font: inherit; }
+    button { color: inherit; }
+    button, select { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 3px solid rgba(251, 114, 153, .24);
+      outline-offset: 2px;
+    }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+    .icon-sm { width: 16px; height: 16px; }
+    .icon-lg { width: 25px; height: 25px; }
+    .hidden { display: none !important; }
+    .app-shell { display: grid; grid-template-columns: 228px minmax(0, 1fr); min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; z-index: 30;
+      display: flex; flex-direction: column;
+      padding: 28px 18px 20px;
+      color: #c7c9d1; background: #191a20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 10px 30px; }
+    .brand-mark {
+      width: 40px; height: 40px; display: grid; place-items: center;
+      color: white; background: var(--pink); border-radius: 13px;
+      box-shadow: 0 8px 20px rgba(251, 114, 153, .22);
+    }
+    .brand-name { display: block; color: white; font-size: 21px; font-weight: 750; letter-spacing: 2px; }
+    .brand-sub { display: block; margin-top: 3px; color: #7f828e; font-size: 11px; letter-spacing: .3px; }
+    .nav-label { padding: 0 13px 10px; color: #656873; font-size: 11px; font-weight: 700; letter-spacing: 1.6px; }
+    .side-nav { display: grid; gap: 7px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px; width: 100%;
+      padding: 12px 14px; border: 0; border-radius: 12px;
+      color: #a6a9b4; background: transparent; text-align: left;
+      transition: .18s ease;
+    }
+    .nav-item:hover { color: white; background: #23242c; }
+    .nav-item.active { color: white; background: #2b2c35; box-shadow: inset 3px 0 var(--pink); }
+    .nav-item span { flex: 1; font-size: 14px; font-weight: 600; }
+    .nav-count { flex: 0 0 auto !important; min-width: 23px; padding: 2px 6px; border-radius: 10px; color: #f7a1ba; background: rgba(251,114,153,.12); font-size: 11px !important; text-align: center; }
+    .side-tip { margin: auto 5px 18px; padding: 16px; border: 1px solid #30313a; border-radius: 15px; background: #202128; }
+    .side-tip-icon { display: grid; place-items: center; width: 31px; height: 31px; margin-bottom: 11px; color: #d7cffd; border-radius: 10px; background: rgba(119,103,232,.18); }
+    .side-tip strong { display: block; margin-bottom: 6px; color: #e6e7ec; font-size: 12px; }
+    .side-tip p { margin: 0; color: #858894; font-size: 11px; line-height: 1.7; }
+    .local-status { display: flex; align-items: center; gap: 8px; padding: 0 10px; color: #797c87; font-size: 11px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #4bc49f; box-shadow: 0 0 0 4px rgba(75,196,159,.08); }
+
+    /* Main shell */
+    .main { min-width: 0; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      min-height: 74px; padding: 14px 34px;
+      border-bottom: 1px solid rgba(228,229,235,.85);
+      background: rgba(246,247,250,.92); backdrop-filter: blur(16px);
+    }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; color: #9699a5; font-size: 13px; }
+    .breadcrumb strong { color: #3c3f49; font-weight: 650; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 40px; padding: 9px 15px; border: 1px solid var(--line); border-radius: 11px;
+      background: white; font-size: 13px; font-weight: 650;
+      transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(31,35,48,.07); }
+    .btn-primary { color: white; border-color: var(--pink); background: var(--pink); }
+    .btn-primary:hover { background: var(--pink-dark); }
+    .btn-dark { color: white; border-color: #252630; background: #252630; }
+    .btn-ghost { border-color: transparent; background: transparent; }
+    .btn-soft { color: var(--pink-dark); border-color: transparent; background: var(--pink-soft); }
+    .btn-sm { min-height: 32px; padding: 6px 10px; border-radius: 9px; font-size: 12px; }
+    .icon-btn { width: 36px; height: 36px; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: white; }
+    .content { max-width: 1540px; margin: 0 auto; padding: 30px 34px 46px; }
+    .view { animation: viewIn .24s ease; }
+    @keyframes viewIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .page-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 24px; }
+    .eyebrow { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; color: var(--pink-dark); font-size: 11px; font-weight: 750; letter-spacing: 1.3px; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 8px; font-size: clamp(25px, 2.4vw, 34px); line-height: 1.25; letter-spacing: -.8px; }
+    .page-heading p { margin-bottom: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .date-pill { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; padding: 9px 13px; color: #686c78; border: 1px solid #e8e8ed; border-radius: 11px; background: rgba(255,255,255,.7); font-size: 12px; }
+
+    /* Stats and AI */
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .stat-card { position: relative; overflow: hidden; min-height: 112px; padding: 20px; border: 1px solid #eeeef2; border-radius: 16px; background: white; box-shadow: 0 3px 15px rgba(31,35,48,.025); }
+    .stat-card::after { content: ""; position: absolute; right: -18px; bottom: -28px; width: 90px; height: 90px; border-radius: 50%; background: var(--stat-soft, #f6f6f8); }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
+    .stat-icon { display: grid; place-items: center; width: 30px; height: 30px; color: var(--stat-color, #777); border-radius: 9px; background: var(--stat-soft, #f5f5f7); }
+    .stat-value { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 7px; margin-top: 8px; }
+    .stat-value strong { font-size: 27px; line-height: 1; letter-spacing: -.5px; }
+    .stat-value span { color: #a0a3ad; font-size: 11px; }
+    .ai-banner {
+      position: relative; overflow: hidden;
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px;
+      margin-bottom: 18px; padding: 20px 22px;
+      color: white; border-radius: 18px;
+      background: linear-gradient(115deg, #272637 0%, #292638 55%, #353047 100%);
+      box-shadow: 0 10px 25px rgba(36,34,52,.12);
+    }
+    .ai-banner::before, .ai-banner::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+    .ai-banner::before { width: 210px; height: 210px; right: 11%; top: -165px; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 0 0 35px rgba(255,255,255,.018), 0 0 0 70px rgba(255,255,255,.015); }
+    .ai-banner::after { width: 100px; height: 100px; left: -50px; bottom: -70px; background: rgba(251,114,153,.09); }
+    .ai-symbol { position: relative; display: grid; place-items: center; width: 48px; height: 48px; color: #eee9ff; border: 1px solid rgba(255,255,255,.12); border-radius: 15px; background: linear-gradient(135deg, rgba(147,125,255,.4), rgba(251,114,153,.22)); }
+    .ai-copy { position: relative; min-width: 0; }
+    .ai-title { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-bottom: 6px; }
+    .ai-title strong { font-size: 15px; }
+    .beta { padding: 2px 7px; color: #dcd4ff; border: 1px solid rgba(220,212,255,.18); border-radius: 20px; font-size: 9px; letter-spacing: .7px; }
+    .ai-copy p { margin: 0; color: #b7b3c4; font-size: 12px; line-height: 1.65; }
+    .ai-actions { position: relative; display: flex; align-items: center; gap: 9px; }
+    .ai-actions .btn-primary { box-shadow: 0 8px 20px rgba(251,114,153,.15); }
+    .ai-note { display: flex; align-items: center; gap: 6px; margin: -8px 4px 18px; color: #9699a4; font-size: 11px; line-height: 1.6; }
+
+    /* Workspace */
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(285px, .72fr); gap: 18px; align-items: start; }
+    .panel { border: 1px solid #ebebf0; border-radius: var(--radius); background: white; box-shadow: var(--shadow); }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 20px 20px 15px; }
+    .panel-title { display: flex; align-items: center; gap: 10px; }
+    .panel-title h2 { margin: 0; font-size: 16px; letter-spacing: -.2px; }
+    .count-badge { padding: 3px 8px; color: var(--pink-dark); border-radius: 9px; background: var(--pink-soft); font-size: 11px; font-weight: 700; }
+    .panel-caption { margin: 5px 0 0; color: #989ba6; font-size: 11px; }
+    .source-picker { display: flex; align-items: center; gap: 9px; margin-top: 12px; }
+    .source-picker > span { flex: 0 0 auto; color: #8d909b; font-size: 11px; }
+    .source-picker .select { min-width: 0; height: 35px; background: #fff; }
+    .quick-source-picker { min-width: min(330px,100%); }
+    .quick-source-picker .source-picker { margin-top: 0; }
+    .toolbar { display: flex; align-items: center; gap: 9px; padding: 0 20px 15px; }
+    .search-box { position: relative; flex: 1; min-width: 120px; }
+    .search-box .icon { position: absolute; left: 12px; top: 50%; width: 17px; height: 17px; color: #a2a5af; transform: translateY(-50%); }
+    .input, .select, .textarea {
+      width: 100%; color: #424550; border: 1px solid #e7e8ed; border-radius: 10px; background: #fafafd;
+      transition: border .16s ease, box-shadow .16s ease;
+    }
+    .input, .select { height: 38px; padding: 0 12px; font-size: 12px; }
+    .search-box .input { padding-left: 37px; }
+    .input:focus, .select:focus, .textarea:focus { border-color: #f2a9bd; box-shadow: 0 0 0 3px rgba(251,114,153,.08); outline: none; }
+    .toolbar .select { width: 112px; flex: 0 0 auto; }
+    .list-tabs { display: flex; gap: 18px; padding: 0 20px; border-bottom: 1px solid #f0f0f3; }
+    .list-tab { position: relative; padding: 0 1px 12px; color: #9396a1; border: 0; background: transparent; font-size: 12px; }
+    .list-tab.active { color: #30323b; font-weight: 700; }
+    .list-tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--pink); }
+    .bulk-bar { display: flex; align-items: center; gap: 9px; margin: 12px 16px 0; padding: 10px 12px; border: 1px solid #f5dce4; border-radius: 11px; background: #fff8fa; }
+    .bulk-bar > span { flex: 1; color: #8b4c60; font-size: 12px; }
+    .bulk-bar .select { width: 128px; height: 33px; background: white; }
+    .video-list { display: grid; gap: 10px; padding: 14px 16px 18px; }
+    .video-card {
+      position: relative; display: grid; grid-template-columns: 25px 126px minmax(0, 1fr); gap: 12px; align-items: center;
+      padding: 11px 12px 11px 7px; border: 1px solid #ededf1; border-radius: 14px; background: white;
+      transition: border .16s ease, box-shadow .16s ease, transform .16s ease;
+    }
+    .video-card:hover { border-color: #e2dbe1; box-shadow: 0 7px 20px rgba(31,35,48,.06); transform: translateY(-1px); }
+    .video-card.selected { border-color: #f4b4c6; background: #fffdfd; box-shadow: 0 0 0 2px rgba(251,114,153,.06); }
+    .card-side { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; }
+    .check { width: 15px; height: 15px; accent-color: var(--pink); cursor: pointer; }
+    .drag-handle { display: grid; place-items: center; width: 25px; height: 31px; padding: 0; color: #b9bbc4; border: 0; border-radius: 7px; background: transparent; cursor: grab; touch-action: none; user-select: none; }
+    .drag-handle:hover { color: var(--pink); background: var(--pink-soft); }
+    .drag-handle:active { cursor: grabbing; }
+    .thumb { position: relative; overflow: hidden; width: 126px; aspect-ratio: 1.55; border-radius: 10px; background: var(--thumb, linear-gradient(135deg,#6375a5,#a0b4d9)); }
+    .thumb::before { content: ""; position: absolute; width: 90px; height: 90px; right: -27px; top: -31px; border: 1px solid rgba(255,255,255,.28); border-radius: 50%; box-shadow: 0 0 0 15px rgba(255,255,255,.05); }
+    .thumb::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 55%; background: linear-gradient(transparent, rgba(14,17,28,.25)); }
+    .thumb-art { position: absolute; left: 12px; top: 12px; display: grid; place-items: center; width: 32px; height: 32px; color: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; background: rgba(255,255,255,.13); backdrop-filter: blur(4px); }
+    .thumb-duration { position: absolute; z-index: 1; right: 6px; bottom: 5px; padding: 2px 5px; color: white; border-radius: 4px; background: rgba(18,20,27,.6); font-size: 9px; font-variant-numeric: tabular-nums; }
+    .thumb-play { position: absolute; z-index: 1; left: 50%; top: 50%; display: grid; place-items: center; width: 29px; height: 29px; color: white; border-radius: 50%; background: rgba(20,22,30,.28); opacity: 0; transform: translate(-50%,-50%); transition: opacity .16s; }
+    .video-card:hover .thumb-play { opacity: 1; }
+    .video-info { min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+    .video-title { display: -webkit-box; overflow: hidden; margin: 0 0 7px; font-size: 13px; font-weight: 680; line-height: 1.45; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .video-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; color: #9699a4; font-size: 10px; }
+    .video-meta span { display: inline-flex; align-items: center; gap: 4px; }
+    .suggestion { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+    .suggestion-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 4px 8px; color: #6754be; border-radius: 7px; background: #f3f0ff; font-size: 10px; }
+    .suggestion-chip.new { color: #a35a25; background: #fff4e9; }
+    .confidence { color: #9890b8; font-size: 9px; }
+    .mini-action { padding: 2px 4px; color: #7661cf; border: 0; background: transparent; font-size: 10px; font-weight: 700; }
+    .mini-action:hover { text-decoration: underline; }
+    .move-select { grid-column: 3; width: 100%; height: 29px; margin-top: -3px; padding: 0 8px; color: #898c97; border: 1px solid #eeeef2; border-radius: 8px; background: #fafafb; font-size: 10px; }
+    .empty-state { padding: 48px 20px; text-align: center; }
+    .list-more { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 18px 12px 4px; color: #9295a0; font-size: 12px; }
+    .empty-art { display: grid; place-items: center; width: 58px; height: 58px; margin: 0 auto 15px; color: #c5a6b1; border-radius: 18px; background: #fbf2f5; }
+    .empty-state h3 { margin-bottom: 7px; font-size: 15px; }
+    .empty-state p { margin: 0; color: #9a9da7; font-size: 12px; line-height: 1.7; }
+
+    /* Folders */
+    .folders-panel { position: sticky; top: 92px; }
+    .folder-list { display: grid; gap: 10px; padding: 3px 15px 16px; }
+    .folder-card {
+      position: relative; display: grid; grid-template-columns: 41px minmax(0,1fr) auto; align-items: center; gap: 11px;
+      width: 100%; min-height: 72px; padding: 12px; border: 1px solid #ededf1; border-radius: 13px; background: #fff;
+      text-align: left; transition: .16s ease;
+    }
+    .folder-card:hover { border-color: var(--folder-color, #fb7299); box-shadow: 0 5px 16px rgba(31,35,48,.05); transform: translateY(-1px); }
+    .folder-card.drop-active { border-color: var(--folder-color, #fb7299); background: var(--folder-soft, #fff4f7); box-shadow: 0 0 0 3px var(--folder-soft, #fff4f7); transform: scale(1.015); }
+    .folder-icon { display: grid; place-items: center; width: 41px; height: 41px; color: var(--folder-color); border-radius: 12px; background: var(--folder-soft); }
+    .folder-text { min-width: 0; }
+    .folder-name { display: block; overflow: hidden; margin-bottom: 4px; font-size: 13px; font-weight: 680; text-overflow: ellipsis; white-space: nowrap; }
+    .folder-desc { display: block; overflow: hidden; color: #9a9da7; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .folder-count { display: flex; align-items: center; gap: 4px; color: #9a9da7; font-size: 11px; }
+    .new-folder { display: flex; align-items: center; justify-content: center; gap: 7px; width: calc(100% - 30px); min-height: 42px; margin: 0 15px 16px; color: #8b8e99; border: 1px dashed #dcdde4; border-radius: 12px; background: #fafafb; font-size: 12px; }
+    .new-folder:hover { color: var(--pink-dark); border-color: #f2b4c5; background: #fff9fb; }
+    .drop-hint { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 14px 17px; color: #a4a6af; font-size: 10px; text-align: center; }
+
+    /* Folder and report views */
+    .folder-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+    .folder-large { position: relative; overflow: hidden; min-height: 210px; padding: 22px; border: 1px solid #e9e9ee; border-radius: 18px; background: white; box-shadow: var(--shadow); }
+    .folder-large::after { content: ""; position: absolute; width: 130px; height: 130px; right: -55px; top: -60px; border-radius: 50%; background: var(--folder-soft); }
+    .folder-large-top { position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .folder-large .folder-icon { width: 48px; height: 48px; }
+    .folder-large h3 { margin: 20px 0 7px; font-size: 17px; }
+    .folder-large p { min-height: 38px; margin-bottom: 17px; color: #8d909b; font-size: 12px; line-height: 1.6; }
+    .folder-large-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 14px; border-top: 1px solid #f0f0f3; }
+    .folder-large-bottom strong { font-size: 13px; }
+    .folder-large-bottom span { color: #9a9da7; font-size: 11px; }
+    .report-grid { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(280px,.75fr); gap: 18px; margin-bottom: 18px; }
+    .report-card { padding: 22px; }
+    .report-card h2 { margin-bottom: 5px; font-size: 16px; }
+    .report-sub { margin-bottom: 22px; color: #9699a4; font-size: 11px; }
+    .health-wrap { display: flex; align-items: center; gap: 24px; }
+    .health-ring { --progress: 50; position: relative; display: grid; place-items: center; flex: 0 0 auto; width: 122px; height: 122px; border-radius: 50%; background: conic-gradient(var(--pink) calc(var(--progress)*1%), #f1f1f4 0); }
+    .health-ring::before { content: ""; position: absolute; inset: 11px; border-radius: 50%; background: white; }
+    .health-value { position: relative; text-align: center; }
+    .health-value strong { display: block; font-size: 26px; }
+    .health-value span { color: #9699a4; font-size: 10px; }
+    .health-copy h3 { margin-bottom: 7px; font-size: 15px; }
+    .health-copy p { margin: 0; color: #858995; font-size: 12px; line-height: 1.75; }
+    .distribution { display: grid; gap: 16px; }
+    .distribution-row { display: grid; grid-template-columns: 75px minmax(0,1fr) 28px; align-items: center; gap: 10px; font-size: 11px; }
+    .bar-track { overflow: hidden; height: 7px; border-radius: 5px; background: #f0f0f3; }
+    .bar-fill { height: 100%; border-radius: inherit; background: var(--bar-color); }
+    .distribution-row > span:last-child { color: #8d909a; text-align: right; }
+    .suggestion-table { overflow: hidden; }
+    .table-head, .table-row { display: grid; grid-template-columns: minmax(0,1.7fr) minmax(130px,.7fr) 70px 90px; gap: 14px; align-items: center; padding: 13px 20px; }
+    .table-head { color: #9699a4; border-bottom: 1px solid #eeeef2; background: #fafafb; font-size: 10px; }
+    .table-row { border-bottom: 1px solid #f1f1f4; font-size: 12px; }
+    .table-row:last-child { border-bottom: 0; }
+    .table-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .table-target { display: inline-flex; align-items: center; gap: 6px; color: #6656ae; }
+    .confidence-pill { display: inline-block; padding: 4px 7px; color: #258a70; border-radius: 7px; background: #edf9f5; font-size: 10px; text-align: center; }
+
+    /* Modal, toast, drag */
+    .modal-overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: rgba(20,21,28,.46); backdrop-filter: blur(5px); animation: fadeIn .16s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal { overflow: hidden; width: min(560px, 100%); max-height: min(760px, 90vh); overflow-y: auto; border-radius: 20px; background: white; box-shadow: 0 25px 80px rgba(20,21,28,.22); animation: modalIn .2s ease; }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; padding: 23px 24px 16px; }
+    .modal-head h2 { margin-bottom: 6px; font-size: 19px; }
+    .modal-head p { margin: 0; color: #8f929d; font-size: 12px; line-height: 1.6; }
+    .modal-body { padding: 0 24px 22px; }
+    .modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-top: 1px solid #eeeef2; background: #fafafb; }
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; margin-bottom: 7px; color: #555864; font-size: 12px; font-weight: 650; }
+    .textarea { min-height: 150px; padding: 12px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; line-height: 1.6; }
+    .form-help { margin: 7px 0 0; color: #9a9da7; font-size: 10px; line-height: 1.6; }
+    .notice { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 16px; padding: 12px; color: #77634e; border: 1px solid #f1e5d4; border-radius: 11px; background: #fffaf3; font-size: 11px; line-height: 1.65; }
+    .color-options { display: flex; flex-wrap: wrap; gap: 10px; }
+    .color-option { position: relative; width: 29px; height: 29px; }
+    .color-option input { position: absolute; opacity: 0; }
+    .color-dot { display: block; width: 29px; height: 29px; border: 4px solid white; border-radius: 50%; background: var(--option-color); box-shadow: 0 0 0 1px #e5e5ea; cursor: pointer; }
+    .color-option input:checked + .color-dot { box-shadow: 0 0 0 2px var(--option-color); }
+    .analysis-state { padding: 14px 4px 10px; text-align: center; }
+    .analysis-orb { position: relative; display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 20px; color: white; border-radius: 23px; background: linear-gradient(135deg,#7d6ce0,#ed83ad); box-shadow: 0 12px 30px rgba(119,103,232,.22); }
+    .analysis-orb::after { content: ""; position: absolute; inset: -9px; border: 1px solid #e4def8; border-radius: 29px; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 50% { transform: scale(1.06); opacity: .45; } }
+    .analysis-state h3 { margin-bottom: 7px; font-size: 17px; }
+    .analysis-state > p { color: #8d909b; font-size: 12px; }
+    .progress-track { overflow: hidden; height: 6px; margin: 20px 0; border-radius: 6px; background: #efeff3; }
+    .progress-bar { width: 8%; height: 100%; border-radius: inherit; background: linear-gradient(90deg,var(--purple),var(--pink)); transition: width .45s ease; }
+    .analysis-steps { display: grid; gap: 10px; text-align: left; }
+    .analysis-step { display: flex; align-items: center; gap: 9px; color: #a1a3ad; font-size: 12px; }
+    .analysis-step.active { color: #6251b1; font-weight: 650; }
+    .analysis-step.done { color: #3b9c82; }
+    .step-dot { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid #e1e1e7; border-radius: 50%; font-size: 10px; }
+    .analysis-step.active .step-dot { color: white; border-color: var(--purple); background: var(--purple); }
+    .analysis-step.done .step-dot { color: white; border-color: var(--green); background: var(--green); }
+    .result-summary { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 16px 0; }
+    .result-stat { padding: 14px 8px; border-radius: 12px; background: #f7f7fa; text-align: center; }
+    .result-stat strong { display: block; margin-bottom: 4px; font-size: 22px; }
+    .result-stat span { color: #9295a0; font-size: 10px; }
+    .new-theme { display: flex; align-items: center; gap: 11px; padding: 13px; border: 1px solid #f0e2d4; border-radius: 12px; background: #fffaf5; }
+    .new-theme .folder-icon { width: 36px; height: 36px; color: #d48845; background: #fff0df; }
+    .new-theme-copy { flex: 1; }
+    .new-theme-copy strong { display: block; margin-bottom: 3px; font-size: 12px; }
+    .new-theme-copy span { color: #a18e7d; font-size: 10px; }
+    .folder-detail-list { display: grid; gap: 8px; }
+    .folder-detail-item { display: flex; align-items: center; gap: 10px; padding: 11px; border: 1px solid #eeeef2; border-radius: 11px; }
+    .folder-detail-item > span { flex: 1; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .toast-stack { position: fixed; z-index: 150; right: 24px; bottom: 24px; display: grid; gap: 10px; width: min(360px, calc(100vw - 32px)); pointer-events: none; }
+    .toast { display: flex; align-items: center; gap: 10px; padding: 13px 15px; color: white; border-radius: 13px; background: #292a32; box-shadow: 0 12px 35px rgba(24,25,32,.2); animation: toastIn .22s ease; pointer-events: auto; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .toast .toast-icon { color: #6fd4b5; }
+    .toast > span { flex: 1; font-size: 12px; line-height: 1.5; }
+    .toast button { padding: 4px; color: #f6a1ba; border: 0; background: transparent; font-size: 12px; font-weight: 700; }
+    .drag-ghost { position: fixed !important; z-index: 200 !important; width: 330px; margin: 0 !important; opacity: .92; pointer-events: none !important; transform: rotate(2deg) !important; box-shadow: 0 20px 50px rgba(25,27,36,.2) !important; }
+    .drag-ghost .move-select, .drag-ghost .mini-action { display: none; }
+    body.is-dragging { cursor: grabbing; user-select: none; }
+    .footer-note { margin-top: 22px; color: #a3a5ae; font-size: 10px; text-align: center; line-height: 1.7; }
+
+    .real-cover { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; }
+    .thumb .thumb-art, .thumb .thumb-play, .thumb .thumb-duration { z-index: 2; }
+    a.thumb { display: block; text-decoration: none; }
+    .invalid-badge { position: absolute; z-index: 3; left: 6px; bottom: 5px; padding: 2px 5px; color: white; border-radius: 4px; background: rgba(20,20,25,.7); font-size: 9px; }
+    .account-dot { width: 7px; height: 7px; border-radius: 50%; background: #aaa; }
+    .account-dot.online { background: #35bd96; box-shadow: 0 0 0 3px rgba(53,189,150,.12); }
+    .qr-layout { display: grid; grid-template-columns: 224px minmax(0,1fr); gap: 22px; align-items: center; }
+    .qr-box { display: grid; place-items: center; width: 224px; height: 224px; padding: 10px; border: 1px solid #eeeef2; border-radius: 16px; background: white; }
+    .qr-box img, .qr-box canvas { max-width: 100%; height: auto; }
+    .qr-placeholder { display: grid; place-items: center; gap: 10px; color: #a0a3ad; font-size: 11px; text-align: center; }
+    .qr-copy h3 { margin-bottom: 8px; font-size: 16px; }
+    .qr-copy p { margin-bottom: 14px; color: #858995; font-size: 12px; line-height: 1.75; }
+    .qr-status { display: flex; align-items: center; gap: 7px; padding: 10px 12px; color: #6c5ab5; border-radius: 10px; background: #f5f2ff; font-size: 11px; line-height: 1.5; }
+    .account-card { display: flex; align-items: center; gap: 12px; margin-bottom: 17px; padding: 15px; border-radius: 13px; background: #f8f8fa; }
+    .account-avatar { width: 44px; height: 44px; object-fit: cover; border-radius: 50%; background: #eee; }
+    .account-copy { flex: 1; min-width: 0; }
+    .account-copy strong, .account-copy span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .account-copy strong { margin-bottom: 4px; font-size: 14px; }
+    .account-copy span { color: #9295a0; font-size: 10px; }
+    .sync-meta { margin: 10px 0 0; color: #999ca6; font-size: 10px; text-align: center; }
+    .busy-line { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 24px; color: #777b88; font-size: 12px; }
+    .spin { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 520px) { .qr-layout { grid-template-columns: 1fr; } .qr-box { margin: 0 auto; } .qr-copy { text-align: center; } .qr-status { justify-content: center; } }
+
+    @media (max-width: 1180px) {
+      .app-shell { grid-template-columns: 200px minmax(0,1fr); }
+      .content, .topbar { padding-left: 24px; padding-right: 24px; }
+      .workspace { grid-template-columns: minmax(0,1.45fr) minmax(260px,.7fr); }
+      .video-card { grid-template-columns: 24px 105px minmax(0,1fr); gap: 9px; }
+      .thumb { width: 105px; }
+      .folder-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+    /* Quick sort: large cover, staged assignments and timed preview */
+    .quick-layout { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(300px,.8fr); gap: 18px; align-items: start; }
+    .quick-stage-panel, .quick-target-panel { overflow: hidden; border: 1px solid #ececf1; border-radius: 20px; background: #fff; box-shadow: 0 8px 30px rgba(31,34,48,.05); }
+    .quick-media-shell { display: grid; place-items: center; min-height: 280px; padding: 0; background: #11131a; }
+    .quick-cover { position: relative; overflow: hidden; width: 100%; max-width: 100%; aspect-ratio: var(--quick-aspect,16/9); background: linear-gradient(135deg,#30394f,#7385a3); }
+    .quick-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .quick-inline-player { position: absolute; inset: 0; z-index: 1; background: #000; }
+    .quick-inline-player iframe { display: block; width: 100%; height: 100%; border: 0; }
+    .quick-preview-status { position: absolute; z-index: 3; top: 16px; right: 16px; max-width: calc(100% - 190px); padding: 7px 10px; color: #fff; border-radius: 9px; background: rgba(18,21,31,.7); backdrop-filter: blur(10px); font-size: 11px; line-height: 1.4; }
+    .quick-cover::after { content: ""; position: absolute; inset: 55% 0 0; pointer-events: none; background: linear-gradient(transparent,rgba(12,15,24,.48)); }
+    .quick-drag-handle, .quick-preview-btn { position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 7px; color: #fff; border: 1px solid rgba(255,255,255,.24); border-radius: 11px; background: rgba(18,21,31,.7); backdrop-filter: blur(10px); }
+    .quick-drag-handle { top: 16px; left: 16px; padding: 10px 13px; cursor: grab; touch-action: none; font-size: 12px; }
+    .quick-drag-handle:active { cursor: grabbing; }
+    .quick-preview-btn { left: 16px; bottom: 16px; padding: 10px 14px; font-size: 12px; }
+    .quick-preview-btn:hover, .quick-drag-handle:hover { background: rgba(251,114,153,.88); }
+    .quick-duration { position: absolute; z-index: 2; right: 15px; bottom: 15px; padding: 5px 8px; color: #fff; border-radius: 7px; background: rgba(15,17,25,.68); font-size: 11px; }
+    .quick-video-copy { padding: 22px 24px 20px; }
+    .quick-progress { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; color: #9699a5; font-size: 12px; }
+    .quick-progress strong { color: #fb7299; font-weight: 600; }
+    .quick-video-copy h2 { margin-bottom: 10px; font-size: clamp(19px,2.2vw,27px); line-height: 1.4; }
+    .quick-meta { display: flex; flex-wrap: wrap; gap: 14px; color: #9699a5; font-size: 12px; }
+    .quick-meta span { display: inline-flex; align-items: center; gap: 5px; }
+    .quick-description { display: -webkit-box; overflow: hidden; margin: 15px 0 0; color: #717581; font-size: 13px; line-height: 1.75; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+    .quick-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+    .quick-card-actions > div { display: flex; gap: 8px; }
+    .quick-shortcuts { color: #a0a3ad; font-size: 11px; }
+    .quick-target-panel { padding: 20px; }
+    .quick-target-panel h2 { font-size: 17px; }
+    .quick-target-panel > p { margin: 6px 0 16px; color: #9699a5; font-size: 12px; line-height: 1.6; }
+    .quick-folder-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+    .quick-folder { display: flex; min-height: 88px; align-items: center; gap: 10px; padding: 13px; text-align: left; border: 1px solid #ededf2; border-radius: 14px; background: #fafafb; transition: border-color .16s,background .16s,transform .16s; }
+    .quick-folder:hover { border-color: var(--folder-color); background: var(--folder-soft); transform: translateY(-1px); }
+    .quick-folder.drop-active { border-color: var(--folder-color); background: var(--folder-soft); box-shadow: 0 0 0 3px var(--folder-soft); transform: scale(1.02); }
+    .quick-folder-copy { min-width: 0; }
+    .quick-folder-copy strong, .quick-folder-copy span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .quick-folder-copy strong { font-size: 13px; }
+    .quick-folder-copy span { margin-top: 5px; color: #9a9da7; font-size: 10px; }
+    .quick-folder-staged { color: var(--folder-color) !important; }
+    .quick-tray { margin-top: 18px; padding: 20px; }
+    .quick-tray-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .quick-tray-head h2 { font-size: 17px; }
+    .quick-tray-head p { margin-top: 5px; color: #9699a5; font-size: 12px; }
+    .quick-tray-actions { display: flex; gap: 8px; }
+    .quick-staged-list { display: grid; gap: 8px; max-height: 290px; margin-top: 16px; overflow-y: auto; }
+    .quick-staged-row { display: grid; grid-template-columns: 72px minmax(0,1fr) minmax(100px,auto) 34px; align-items: center; gap: 12px; padding: 9px; border: 1px solid #efeff3; border-radius: 12px; background: #fafafb; }
+    .quick-staged-thumb { overflow: hidden; width: 72px; aspect-ratio: 16/9; border-radius: 8px; background: #e7e9f0; }
+    .quick-staged-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .quick-staged-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+    .quick-staged-target { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #777b86; font-size: 11px; }
+    .quick-empty { display: grid; place-items: center; min-height: 410px; padding: 42px 24px; text-align: center; }
+    .quick-empty .empty-art { margin-bottom: 18px; }
+    .quick-empty h2 { margin-bottom: 8px; }
+    .quick-empty p { max-width: 420px; color: #9699a5; font-size: 13px; line-height: 1.7; }
+    .quick-drag-ghost { position: fixed; z-index: 200; width: min(320px,70vw); padding: 13px 16px; pointer-events: none; color: #fff; border-radius: 12px; background: rgba(28,31,43,.92); box-shadow: 0 14px 40px rgba(20,22,32,.24); font-size: 12px; }
+    .quick-preview-modal { width: min(940px,100%) !important; }
+    .quick-player { position: relative; overflow: hidden; aspect-ratio: 16/9; border-radius: 14px; background: #101117; }
+    .quick-player iframe { width: 100%; height: 100%; border: 0; }
+    .quick-player-ended { position: absolute; inset: 0; }
+    .quick-player-ended img { width: 100%; height: 100%; object-fit: cover; opacity: .32; }
+    .quick-ended-overlay { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 13px; padding: 20px; color: #fff; text-align: center; }
+    .quick-ended-overlay p { color: #d4d6df; font-size: 12px; }
+    .quick-preview-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; color: #8e929d; font-size: 11px; }
+    .quick-preview-title { margin-bottom: 8px; font-size: 18px; line-height: 1.5; }
+    .quick-confirm-groups { display: grid; gap: 9px; }
+    .quick-confirm-group { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #f7f7fa; }
+    .quick-confirm-group strong { font-size: 13px; }
+    .quick-confirm-group span { color: #8e929d; font-size: 12px; }
+    .quick-mode-badge { display: inline-flex; align-items: center; padding: 8px 11px; color: #9b6080; border-radius: 10px; background: #fff0f4; font-size: 12px; }
+    body.quick-dragging { user-select: none; }
+    @media (max-width: 1100px) {
+      #view-quick .page-heading { flex-direction: column; }
+      .quick-layout { grid-template-columns: 1fr; }
+      .quick-folder-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+    }
+    @media (max-width: 760px) {
+      .quick-entry span { display: none; }
+      .quick-entry { padding-inline: 10px; }
+      .quick-folder-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .quick-video-copy { padding: 18px; }
+      .quick-card-actions { align-items: flex-start; flex-direction: column; }
+      .quick-tray-head { align-items: flex-start; flex-direction: column; }
+      .quick-tray-actions { width: 100%; }
+      .quick-tray-actions .btn { flex: 1; }
+      .quick-staged-row { grid-template-columns: 54px minmax(0,1fr) 32px; }
+      .quick-staged-thumb { width: 54px; }
+      .quick-staged-target { grid-column: 2; }
+      .quick-staged-row > .icon-btn { grid-column: 3; grid-row: 1 / 3; }
+      .quick-preview-meta { align-items: flex-start; flex-direction: column; }
+    }
+
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+      .folders-panel { position: static; }
+      .folder-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .drop-hint { padding-top: 3px; }
+      .ai-banner { grid-template-columns: auto minmax(0,1fr); }
+      .ai-actions { grid-column: 2; }
+      .report-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .app-shell { display: block; }
+      .sidebar { position: sticky; height: auto; padding: 12px 16px; flex-direction: row; align-items: center; gap: 15px; }
+      .brand { padding: 0; }
+      .brand-mark { width: 34px; height: 34px; border-radius: 11px; }
+      .brand-name { font-size: 17px; }
+      .brand-sub, .nav-label, .side-tip, .local-status { display: none; }
+      .side-nav { display: flex; flex: 1; justify-content: flex-end; gap: 4px; }
+      .nav-item { width: auto; padding: 9px 10px; }
+      .nav-item span:not(.nav-count) { display: none; }
+      .nav-item.active { box-shadow: none; }
+      .nav-count { min-width: 19px; }
+      .topbar { min-height: 62px; padding: 11px 16px; }
+      .breadcrumb { display: none; }
+      .top-actions { width: 100%; justify-content: flex-end; }
+      .content { padding: 23px 16px 36px; }
+      .page-heading { align-items: flex-start; }
+      .date-pill { display: none; }
+      .stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+      .stat-card { min-height: 100px; padding: 16px; }
+      .ai-banner { padding: 18px; gap: 13px; }
+      .ai-symbol { width: 41px; height: 41px; }
+      .ai-actions { grid-column: 1 / -1; }
+      .ai-actions .btn { flex: 1; }
+      .toolbar { flex-wrap: wrap; }
+      .search-box { flex-basis: 100%; }
+      .toolbar .select { flex: 1; width: auto; }
+      .folder-grid { grid-template-columns: 1fr; }
+      .table-head { display: none; }
+      .table-row { grid-template-columns: minmax(0,1fr) 70px; gap: 9px; }
+      .table-target { grid-column: 1; }
+      .table-row .btn { grid-column: 2; grid-row: 1 / 3; }
+    }
+    @media (max-width: 520px) {
+      h1 { font-size: 25px; }
+      .top-actions .btn-ghost { display: none; }
+      .video-card { grid-template-columns: 22px 88px minmax(0,1fr); padding-right: 9px; gap: 8px; }
+      .thumb { width: 88px; }
+      .thumb-art { left: 8px; top: 8px; width: 26px; height: 26px; }
+      .video-title { font-size: 12px; -webkit-line-clamp: 2; }
+      .video-meta span:last-child { display: none; }
+      .suggestion-chip { max-width: 145px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .confidence { display: none; }
+      .move-select { grid-column: 2 / -1; }
+      .folder-list { grid-template-columns: 1fr; }
+      .bulk-bar { flex-wrap: wrap; }
+      .bulk-bar > span { flex-basis: 100%; }
+      .health-wrap { align-items: flex-start; gap: 17px; }
+      .health-ring { width: 100px; height: 100px; }
+      .result-summary { gap: 7px; }
+      .modal-head, .modal-body { padding-left: 18px; padding-right: 18px; }
+      .modal-foot { padding: 14px 18px; }
+      .toast-stack { right: 16px; bottom: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+  <script src="./qrcode.min.js"></script>
+</head>
+<body>
+  <!-- Inline icon library -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="4"/><path d="m8 3 2 3m6-3-2 3M8 11v2m8-2v2m-6 5c1.2.8 2.8.8 4 0"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.4 4.1L17.5 8.5l-4.1 1.4L12 14l-1.4-4.1-4.1-1.4 4.1-1.4Zm6 10 .9 2.6 2.6.9-2.6.9L18 20l-.9-2.6-2.6-.9 2.6-.9ZM5 14l.8 2.2L8 17l-2.2.8L5 20l-.8-2.2L2 17l2.2-.8Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 6 9 6-9 6Z"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="8" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="8" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="8" cy="18" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="18" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 5 5 5M4 20l3.5-.8L19 7.7a2 2 0 0 0-2.8-2.8L4.8 16.4Z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5m-5-5h9a6 6 0 0 1 6 6v1"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10m6 10V4m6 16v-7m5 7H3"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4m-2-18a7 7 0 0 0-4 12.7V17h8v-1.3A7 7 0 0 0 12 3Z"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 4h16l2 12v4H2v-4Zm-2 12h6l2 3h4l2-3h6"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 9l11-2"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-14-4 16"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h6a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H4Zm16 0h-4a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h4Z"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Zm13 2h2a3 3 0 0 1 0 6h-2M7 3v2m4-2v2m4-2v2"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8Zm-9 10 9 5 9-5M3 17l9 5 9-5"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><svg class="icon icon-lg"><use href="#i-logo"/></svg></div>
+        <div><span class="brand-name">藏序</span><span class="brand-sub">B站收藏整理助手</span></div>
+      </div>
+      <div class="nav-label"><span>我的空间</span></div>
+      <nav class="side-nav" aria-label="主导航">
+        <button class="nav-item active" data-action="nav" data-view="workspace"><svg class="icon"><use href="#i-grid"/></svg><span>整理工作台</span><span class="nav-count" id="side-pending">0</span></button>
+        <button class="nav-item" data-action="nav" data-view="quick" aria-label="快捷分类"><svg class="icon"><use href="#i-layers"/></svg><span>快捷分类</span><span class="nav-count hidden" id="quick-staged-count">0</span></button>
+        <button class="nav-item" data-action="nav" data-view="folders"><svg class="icon"><use href="#i-folder"/></svg><span>我的收藏夹</span></button>
+        <button class="nav-item" data-action="nav" data-view="report"><svg class="icon"><use href="#i-chart"/></svg><span>AI 分类报告</span></button>
+      </nav>
+      <div class="side-tip">
+        <div class="side-tip-icon"><svg class="icon icon-sm"><use href="#i-bulb"/></svg></div>
+        <strong>让收藏不再吃灰</strong>
+        <p>按住视频左侧的手柄，把它滑进右侧收藏夹，就完成了整理。</p>
+      </div>
+      <div class="local-status" id="local-status"><span class="status-dot" id="connection-dot"></span><span id="connection-status">正在检测本地连接服务</span></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb"><span>我的空间</span><svg class="icon icon-sm"><use href="#i-chevron"/></svg><strong id="breadcrumb-title">整理工作台</strong></div>
+        <div class="top-actions">
+          <button class="btn btn-ghost" data-action="undo" id="undo-btn" disabled><svg class="icon icon-sm"><use href="#i-undo"/></svg><span>撤销</span></button>
+          <button class="btn" data-action="connect" id="connect-btn"><span class="account-dot" id="account-dot"></span><span id="connect-label">连接 B 站</span></button>
+          <button class="btn" data-action="import" id="import-btn"><svg class="icon icon-sm"><use href="#i-upload"/></svg><span>导入收藏</span></button>
+          <button class="btn btn-soft quick-entry" data-action="nav" data-view="quick" aria-label="打开快捷分类"><svg class="icon icon-sm"><use href="#i-layers"/></svg><span>快捷分类</span></button>
+          <button class="btn btn-primary" data-action="analyze"><svg class="icon icon-sm"><use href="#i-sparkles"/></svg><span>AI 智能分类</span></button>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- View: Workspace -->
+        <section class="view" id="view-workspace">
+          <div class="page-heading">
+            <div>
+              <div class="eyebrow"><svg class="icon icon-sm"><use href="#i-sparkles"/></svg><span>MAKE ROOM FOR WHAT MATTERS</span></div>
+              <h1>把收藏，变成你的知识库。</h1>
+              <p>先让 AI 找到主题，再用一次滑动，把每条视频放到正确的位置。</p>
+            </div>
+            <div class="date-pill"><svg class="icon icon-sm"><use href="#i-calendar"/></svg><span>今天也整理一点点</span></div>
+          </div>
+
+          <div class="stats" id="stats"></div>
+
+          <div class="ai-banner">
+            <div class="ai-symbol"><svg class="icon icon-lg"><use href="#i-sparkles"/></svg></div>
+            <div class="ai-copy">
+              <div class="ai-title"><strong>AI 发现了你的收藏脉络</strong><span class="beta">LOCAL DEMO</span></div>
+              <p id="ai-banner-copy">正在读取收藏主题…</p>
+            </div>
+            <div class="ai-actions">
+              <button class="btn btn-dark" data-action="accept-all" id="accept-all-btn"><svg class="icon icon-sm"><use href="#i-check"/></svg><span>采用高置信建议</span></button>
+              <button class="btn btn-primary" data-action="analyze"><svg class="icon icon-sm"><use href="#i-sparkles"/></svg><span>重新分析</span></button>
+            </div>
+          </div>
+          <div class="ai-note"><svg class="icon icon-sm"><use href="#i-info"/></svg><span id="ai-note-copy">演示版依据标题、简介与标签进行本地关键词分类，不会上传数据；接入多模态模型后可扩展字幕、语音和画面理解。</span></div>
+
+          <div class="workspace">
+            <section class="panel inbox-panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title"><h2 id="source-folder-title">默认收藏夹</h2><span class="count-badge" id="pending-badge">0 待整理</span></div>
+                  <p class="panel-caption" id="source-folder-caption">新收藏会先出现在这里</p>
+                  <label class="source-picker"><span>整理来源</span><select class="select" id="source-folder-select" aria-label="选择要整理的收藏夹"></select></label>
+                </div>
+                <button class="icon-btn" data-action="select-all" title="全选当前列表" aria-label="全选当前列表"><svg class="icon icon-sm"><use href="#i-check"/></svg></button>
+              </div>
+              <div class="toolbar">
+                <div class="search-box"><svg class="icon"><use href="#i-search"/></svg><input class="input" id="search-input" type="search" placeholder="搜索标题、UP 主或标签" aria-label="搜索收藏"></div>
+                <select class="select" id="sort-select" aria-label="排序方式"><option value="date">最近收藏</option><option value="title">按标题</option><option value="up">按 UP 主</option></select>
+              </div>
+              <div class="list-tabs">
+                <button class="list-tab active" data-action="list-mode" data-mode="pending"><span>待整理</span></button>
+                <button class="list-tab" data-action="list-mode" data-mode="all"><span>全部视频</span></button>
+                <button class="list-tab" data-action="list-mode" data-mode="ignored"><span>暂不整理</span></button>
+              </div>
+              <div id="bulk-container"></div>
+              <div class="video-list" id="video-list"></div>
+            </section>
+
+            <aside class="panel folders-panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title"><h2>放入收藏夹</h2></div>
+                  <p class="panel-caption">拖到这里，自动完成归类</p>
+                </div>
+                <svg class="icon" style="color:#b0b2bb"><use href="#i-layers"/></svg>
+              </div>
+              <div class="folder-list" id="folder-list"></div>
+              <button class="new-folder" data-action="add-folder"><svg class="icon icon-sm"><use href="#i-plus"/></svg><span>新建收藏夹</span></button>
+              <div class="drop-hint"><svg class="icon icon-sm"><use href="#i-grip"/></svg><span>支持鼠标与触屏拖动，也可用视频下方菜单移动</span></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- View: Quick sort -->
+        <section class="view hidden" id="view-quick">
+          <div class="page-heading">
+            <div>
+              <div class="eyebrow"><svg class="icon icon-sm"><use href="#i-layers"/></svg><span>QUICK SORT</span></div>
+              <h1>一次一条，顺手归好。</h1>
+              <p>选择任意来源收藏夹，逐条预览并拖拽暂存，确认时再一次写回。</p>
+              <label class="source-picker quick-source-picker"><span>整理来源</span><select class="select" id="quick-source-folder-select" aria-label="选择快捷分类的来源收藏夹"></select></label>
+            </div>
+            <div class="quick-tray-actions">
+              <span class="quick-mode-badge">暂存模式 · 不立即移动</span>
+              <button class="btn btn-primary" data-action="quick-finish" id="quick-confirm-top" disabled><svg class="icon icon-sm"><use href="#i-check"/></svg><span>确认移动 <span id="quick-confirm-count-top">0</span> 条</span></button>
+            </div>
+          </div>
+          <div class="quick-layout">
+            <section class="quick-stage-panel" id="quick-stage"></section>
+            <aside class="quick-target-panel">
+              <h2>拖到目标收藏夹</h2>
+              <p>也可以直接点击收藏夹完成暂存。暂存后会自动切换到下一条。</p>
+              <div class="quick-folder-grid" id="quick-folder-grid"></div>
+            </aside>
+          </div>
+          <section class="panel quick-tray">
+            <div class="quick-tray-head">
+              <div><h2>待确认清单 <span class="count-badge" id="quick-tray-count">0 条</span></h2><p>这里只记录分类意向，点击确认后才会移动到 B 站。</p></div>
+              <div class="quick-tray-actions"><button class="btn btn-sm" data-action="quick-clear" id="quick-clear" disabled><span>清空暂存</span></button><button class="btn btn-sm btn-primary" data-action="quick-finish" id="quick-confirm-bottom" disabled><svg class="icon icon-sm"><use href="#i-check"/></svg><span>确认并移动</span></button></div>
+            </div>
+            <div class="quick-staged-list" id="quick-staged-list"></div>
+          </section>
+        </section>
+
+        <!-- View: Folders -->
+        <section class="view hidden" id="view-folders">
+          <div class="page-heading">
+            <div>
+              <div class="eyebrow"><svg class="icon icon-sm"><use href="#i-folder"/></svg><span>YOUR COLLECTIONS</span></div>
+              <h1>每一个主题，都有自己的位置。</h1>
+              <p>查看、重命名或调整收藏夹。移动操作只影响本地演示数据。</p>
+            </div>
+            <button class="btn btn-primary" data-action="add-folder"><svg class="icon icon-sm"><use href="#i-plus"/></svg><span>新建收藏夹</span></button>
+          </div>
+          <div class="folder-grid" id="folder-grid"></div>
+        </section>
+
+        <!-- View: AI report -->
+        <section class="view hidden" id="view-report">
+          <div class="page-heading">
+            <div>
+              <div class="eyebrow"><svg class="icon icon-sm"><use href="#i-chart"/></svg><span>COLLECTION INSIGHTS</span></div>
+              <h1>看懂收藏，也看懂你的兴趣。</h1>
+              <p>从主题分布、整理进度和分类建议三个维度了解收藏结构。</p>
+            </div>
+            <button class="btn btn-primary" data-action="analyze"><svg class="icon icon-sm"><use href="#i-sparkles"/></svg><span>重新生成报告</span></button>
+          </div>
+          <div class="report-grid">
+            <section class="panel report-card" id="health-report"></section>
+            <section class="panel report-card"><h2>主题分布</h2><p class="report-sub">已归类视频的收藏夹占比</p><div class="distribution" id="distribution"></div></section>
+          </div>
+          <section class="panel suggestion-table">
+            <div class="panel-header"><div><div class="panel-title"><h2>待确认的分类建议</h2><span class="count-badge" id="report-suggestion-count">0 条</span></div><p class="panel-caption">高置信度建议更适合批量采用</p></div><button class="btn btn-sm btn-soft" data-action="accept-all"><span>批量采用</span></button></div>
+            <div class="table-head"><span>视频</span><span>建议分类</span><span>置信度</span><span>操作</span></div>
+            <div id="suggestion-rows"></div>
+          </section>
+        </section>
+
+        <div class="footer-note" id="footer-note">藏序 · B站直连版　|　正在检测本地连接服务</div>
+      </div>
+    </main>
+  </div>
+
+  <div id="modal-root"></div>
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script>
+    /* =========================
+       Data and application state
+       ========================= */
+    const STORAGE_KEY = 'cangxu-bilibili-organizer-v1';
+    const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+    const escapeHTML = value => String(value ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+    const clone = value => JSON.parse(JSON.stringify(value));
+
+    const DEFAULT_FOLDERS = [
+      { id: 'tech', key: 'tech', name: '科技数码', desc: '硬件、软件与前沿科技', color: '#6684d9', soft: '#eef2ff', icon: 'code' },
+      { id: 'learning', key: 'learning', name: '学习成长', desc: '课程、知识与自我提升', color: '#9b74d0', soft: '#f5effc', icon: 'book' },
+      { id: 'life', key: 'life', name: '生活灵感', desc: '美食、旅行与日常美学', color: '#e39a55', soft: '#fff5e9', icon: 'coffee' },
+      { id: 'music', key: 'music', name: '音乐现场', desc: '演奏、翻唱与宝藏现场', color: '#e5769c', soft: '#fff0f5', icon: 'music' }
+    ];
+
+    const DEFAULT_VIDEOS = [
+      { id:'v1', title:'我把桌面改造成了一间迷你工作室', up:'阿哲的桌面', duration:'12:48', date:'2026-12-02', tags:['桌面','数码','效率'], description:'从显示器支架到理线方案，分享一套兼顾办公与娱乐的桌面改造思路。', category:null, thumb:'tech', art:'grid' },
+      { id:'v2', title:'AI 工具组合：从资料整理到自动化工作流', up:'工具研究所', duration:'18:26', date:'2026-12-01', tags:['AI','自动化','效率'], description:'用 AI 和自动化软件串联资料收集、整理和复盘，减少重复操作。', category:null, thumb:'purple', art:'sparkles' },
+      { id:'v3', title:'40 分钟搞懂 Transformer：从注意力机制开始', up:'模型观察室', duration:'40:12', date:'2026-11-30', tags:['AI','教程','模型'], description:'用图示拆解 Transformer、注意力机制和大语言模型的基本原理。', category:null, thumb:'navy', art:'code' },
+      { id:'v4', title:'零基础英语精听训练｜30 天打卡第 8 天', up:'北岛英语', duration:'22:05', date:'2026-11-29', tags:['英语','学习','打卡'], description:'适合初学者的英语精听课程，包含听写、跟读和复盘方法。', category:null, thumb:'green', art:'book' },
+      { id:'v5', title:'一人食：15 分钟做出照烧鸡腿饭', up:'小满厨房', duration:'08:36', date:'2026-11-28', tags:['美食','一人食','料理'], description:'下班后的简单晚餐，一碗照烧鸡腿饭，附上酱汁比例和火候细节。', category:null, thumb:'orange', art:'coffee' },
+      { id:'v6', title:'城市漫步｜雨后武汉的老街与江风', up:'走路去看海', duration:'16:42', date:'2026-11-27', tags:['旅行','城市','Vlog'], description:'带着相机穿过老街，记录雨后的城市声音和江边日常。', category:null, thumb:'teal', art:'play' },
+      { id:'v7', title:'卧室收纳重做：让每样东西都有固定位置', up:'住进小森林', duration:'14:10', date:'2026-11-26', tags:['收纳','家居','生活'], description:'不盲目添置收纳盒，从动线和使用频率重新规划小卧室。', category:null, thumb:'beige', art:'grid' },
+      { id:'v8', title:'《夜航星》钢琴翻奏｜把宇宙装进琴声', up:'白键旅人', duration:'05:18', date:'2026-11-25', tags:['钢琴','演奏','音乐'], description:'钢琴改编演奏，保留原曲层次，也加入一点自己的理解。', category:null, thumb:'star', art:'music' },
+      { id:'v9', title:'Notion 数据库进阶：搭建个人知识管理系统', up:'效率小报', duration:'25:44', date:'2026-11-24', tags:['Notion','效率','知识管理'], description:'从数据库关联到模板按钮，搭建可以长期使用的个人工作流。', category:null, thumb:'gray', art:'layers' },
+      { id:'v10', title:'如何建立真正能坚持的复盘习惯', up:'慢慢变好的阿禾', duration:'10:32', date:'2026-11-23', tags:['复盘','习惯','效率'], description:'把复杂模板缩减成三个问题，让每周复盘更容易开始和坚持。', category:null, thumb:'rose', art:'edit' },
+      { id:'v11', title:'小主机装机避坑：尺寸、散热与功耗一次讲清', up:'硬件茶谈社', duration:'20:15', date:'2026-11-18', tags:['硬件','电脑','装机'], description:'小主机装机前的规格检查和散热测试。', category:'tech', thumb:'tech', art:'code' },
+      { id:'v12', title:'手机影像传感器入门：参数背后的真实差异', up:'光圈之外', duration:'15:38', date:'2026-11-14', tags:['手机','数码','摄影'], description:'从传感器尺寸到像素排列，理解手机影像参数。', category:'tech', thumb:'navy', art:'grid' },
+      { id:'v13', title:'费曼学习法：把“看懂了”变成“真的会了”', up:'知识练习册', duration:'11:09', date:'2026-11-10', tags:['学习方法','知识','成长'], description:'通过输出和解释检验理解程度的学习方法。', category:'learning', thumb:'purple', art:'book' },
+      { id:'v14', title:'周末去景德镇：捏一只不太完美的杯子', up:'小岛来信', duration:'13:57', date:'2026-11-06', tags:['旅行','手作','生活'], description:'一次周末陶艺体验和老城散步记录。', category:'life', thumb:'beige', art:'coffee' },
+      { id:'v15', title:'一场值得反复回看的室内乐现场', up:'现场录音机', duration:'36:20', date:'2026-10-30', tags:['音乐','现场','室内乐'], description:'高质量现场录音与演奏曲目介绍。', category:'music', thumb:'star', art:'music' },
+      { id:'v16', title:'吉他指弹练习：把分解和弦弹得更干净', up:'六弦手记', duration:'09:46', date:'2026-10-26', tags:['吉他','音乐','教程'], description:'针对右手稳定性和杂音控制的练习。', category:'music', thumb:'rose', art:'music' }
+    ];
+
+    const KEYWORDS = {
+      tech: ['ai','人工智能','电脑','显卡','手机','数码','编程','代码','机器人','硬件','科技','模型','软件','transformer','传感器','装机'],
+      learning: ['学习','教程','课程','英语','考试','知识','科普','读书','历史','数学','方法','公开课','考研','精听','费曼'],
+      life: ['生活','收纳','旅行','美食','做饭','咖啡','vlog','家居','健康','运动','健身','料理','城市','卧室','一人食'],
+      music: ['音乐','现场','演唱会','钢琴','吉他','歌曲','翻唱','乐理','演奏','指弹','室内乐'],
+      efficiency: ['效率','自动化','工作流','notion','复盘','习惯','时间管理','知识管理','工具组合']
+    };
+    const NEW_FOLDER_META = {
+      efficiency: { name:'效率提升', desc:'工具、工作流与习惯系统', color:'#39a58d', soft:'#eaf8f4', icon:'sparkles' }
+    };
+    const THUMBS = {
+      tech:'linear-gradient(135deg,#5b79a8,#91b2cf)', purple:'linear-gradient(135deg,#776693,#b39ac4)', navy:'linear-gradient(135deg,#2e435f,#6e88a4)',
+      green:'linear-gradient(135deg,#52867a,#9dbb9f)', orange:'linear-gradient(135deg,#b7774f,#dfb37d)', teal:'linear-gradient(135deg,#527c85,#91b3b0)',
+      beige:'linear-gradient(135deg,#aa8c76,#d4bfa5)', star:'linear-gradient(135deg,#424365,#8a83a9)', gray:'linear-gradient(135deg,#606773,#a2a6ac)', rose:'linear-gradient(135deg,#a86778,#d4a0a5)'
+    };
+
+    let state = loadState();
+    let ui = { view:'workspace', listMode:'pending', search:'', sort:'date', selected:new Set(), history:[], analysisTimer:null, visibleCount:60, sourceFolder:'default' };
+    const $ = selector => document.querySelector(selector);
+    const $$ = selector => [...document.querySelectorAll(selector)];
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.folders) && Array.isArray(saved.videos)) return saved;
+      } catch (error) { console.warn('Unable to load saved state', error); }
+      return { folders:clone(DEFAULT_FOLDERS), videos:clone(DEFAULT_VIDEOS), organizedCount:6 };
+    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function defaultFolderInfo() {
+      return state.defaultFolder || { id:'default', title:'默认收藏夹', name:'默认收藏夹', desc:'新收藏会先出现在这里', intro:'新收藏会先出现在这里', color:'#fb7299', soft:'#fff0f4', icon:'inbox' };
+    }
+    function getFolder(id) {
+      if (id === undefined || id === null || id === '') return null;
+      const fallback = defaultFolderInfo();
+      if (String(id) === String(fallback.id)) return { ...fallback, id:String(fallback.id), name:fallback.name || fallback.title || '默认收藏夹', desc:fallback.desc || fallback.intro || '新收藏会先出现在这里', color:fallback.color || '#fb7299', soft:fallback.soft || '#fff0f4', icon:fallback.icon || 'inbox' };
+      return state.folders.find(folder => String(folder.id) === String(id));
+    }
+    function allFolders() { return [getFolder(defaultFolderInfo().id), ...state.folders].filter(Boolean); }
+    function getSourceFolderId() { return String(ui.sourceFolder || defaultFolderInfo().id); }
+    function videoSourceId(video) { return String(video.category || defaultFolderInfo().id); }
+    function sourceVideos() { return state.videos.filter(video => videoSourceId(video) === getSourceFolderId()); }
+    function targetFolders() { return allFolders().filter(folder => String(folder.id) !== getSourceFolderId()); }
+    function normalizeFolderId(id) { return !id || String(id) === String(defaultFolderInfo().id) ? null : String(id); }
+    function getVideo(id) { return state.videos.find(video => video.id === id); }
+    function pendingVideos() { return sourceVideos().filter(video => !video.ignored); }
+    function validSuggestions() {
+      return pendingVideos().filter(video => video.suggestion && String(video.suggestion.folderId || '') !== getSourceFolderId());
+    }
+
+    function classifyVideo(video) {
+      const text = [video.title, video.description, ...(video.tags || [])].join(' ').toLowerCase();
+      let best = { key:null, score:0 };
+      Object.entries(KEYWORDS).forEach(([key, words]) => {
+        const score = words.reduce((sum, word) => sum + (text.includes(word.toLowerCase()) ? 1 : 0), 0);
+        if (score > best.score) best = { key, score };
+      });
+      if (!best.key) return null;
+      const existing = state.folders.find(folder => folder.key === best.key);
+      return {
+        key:best.key,
+        folderId:existing ? existing.id : null,
+        name:existing ? existing.name : (NEW_FOLDER_META[best.key]?.name || '新主题'),
+        isNew:!existing,
+        confidence:Math.min(97, 72 + best.score * 5)
+      };
+    }
+
+    function initializeSuggestions() {
+      sourceVideos().forEach(video => { video.suggestion = classifyVideo(video); });
+    }
+    initializeSuggestions();
+
+    /* =========================
+       Rendering
+       ========================= */
+    function renderAll() {
+      renderSourceSelectors();
+      renderStats();
+      renderVideos();
+      renderFolders();
+      renderFolderGrid();
+      renderReport();
+      updateHeader();
+      saveState();
+    }
+
+    function renderSourceSelectors() {
+      const selected = getSourceFolderId();
+      const options = allFolders().map(folder => `<option value="${escapeHTML(folder.id)}" ${String(folder.id) === selected ? 'selected' : ''}>${escapeHTML(folder.name)}（${state.videos.filter(video => videoSourceId(video) === String(folder.id)).length}）</option>`).join('');
+      ['#source-folder-select','#quick-source-folder-select'].forEach(selector => { const select = $(selector); if (select) { select.innerHTML = options; select.disabled = Boolean(ui.syncing); } });
+      const source = getFolder(selected) || defaultFolderInfo();
+      $('#source-folder-title').textContent = source.name || source.title;
+      $('#source-folder-caption').textContent = String(source.id) === String(defaultFolderInfo().id) ? '默认收藏夹中的新收藏' : '也可以重新整理这个收藏夹里的视频';
+    }
+
+    function selectSourceFolder(folderId, view = ui.view) {
+      const folder = getFolder(folderId);
+      if (!folder || ui.syncing) return;
+      ui.sourceFolder = String(folder.id);
+      ui.listMode = 'pending'; ui.visibleCount = 60; ui.selected.clear(); quickIndex = 0;
+      sourceVideos().forEach(video => { video.suggestion = classifyVideo(video); });
+      if ($('#modal-root').firstElementChild) closeModal();
+      ui.view = view;
+      renderAll();
+      window.scrollTo({top:0,behavior:'smooth'});
+      toast(`正在整理「${folder.name}」`);
+    }
+
+    function updateHeader() {
+      const pending = pendingVideos().length;
+      const suggestions = validSuggestions();
+      const high = suggestions.filter(video => video.suggestion.confidence >= 85).length;
+      $('#side-pending').textContent = pending;
+      $('#pending-badge').textContent = `${pending} 待整理`;
+      $('#ai-banner-copy').textContent = pending
+        ? `识别出 ${state.folders.length} 个现有主题，当前来源有 ${suggestions.length} 条分类建议，其中 ${high} 条达到高置信度。`
+        : `「${getFolder(getSourceFolderId())?.name || '当前收藏夹'}」已经整理完毕，可切换其他收藏夹继续整理。`;
+      $('#accept-all-btn').disabled = high === 0;
+      $('#undo-btn').disabled = ui.history.length === 0;
+      $('#breadcrumb-title').textContent = ({workspace:'整理工作台',folders:'我的收藏夹',report:'AI 分类报告'})[ui.view];
+      $$('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === ui.view));
+      $$('.view').forEach(view => view.classList.toggle('hidden', view.id !== `view-${ui.view}`));
+      $$('.list-tab').forEach(tab => tab.classList.toggle('active', tab.dataset.mode === ui.listMode));
+    }
+
+    function renderStats() {
+      const pending = pendingVideos().length;
+      const suggestions = validSuggestions().length;
+      const organized = state.videos.filter(video => video.category).length;
+      const percent = state.videos.length ? Math.round(organized / state.videos.length * 100) : 100;
+      const cards = [
+        { label:'待整理收藏', value:pending, unit:'条视频', icon:'inbox', color:'#e56c90', soft:'#fff0f4' },
+        { label:'现有收藏夹', value:state.folders.length, unit:'个主题', icon:'folder', color:'#6684d9', soft:'#eef2ff' },
+        { label:'AI 分类建议', value:suggestions, unit:'条待确认', icon:'sparkles', color:'#806ad4', soft:'#f3efff' },
+        { label:'整理完成度', value:`${percent}%`, unit:`${organized} 条已归类`, icon:'chart', color:'#36a187', soft:'#eaf8f4' }
+      ];
+      $('#stats').innerHTML = cards.map(card => `<article class="stat-card" style="--stat-color:${card.color};--stat-soft:${card.soft}"><div class="stat-top"><span>${card.label}</span><span class="stat-icon">${icon(card.icon,'icon-sm')}</span></div><div class="stat-value"><strong>${card.value}</strong><span>${card.unit}</span></div></article>`).join('');
+    }
+
+    function filteredVideos() {
+      let videos = sourceVideos().filter(video => {
+        if (ui.listMode === 'pending') return !video.ignored;
+        if (ui.listMode === 'ignored') return video.ignored;
+        return true;
+      });
+      const query = ui.search.trim().toLowerCase();
+      if (query) videos = videos.filter(video => [video.title,video.up,video.description,...(video.tags || [])].join(' ').toLowerCase().includes(query));
+      return videos.sort((a,b) => {
+        if (ui.sort === 'title') return a.title.localeCompare(b.title,'zh-CN');
+        if (ui.sort === 'up') return a.up.localeCompare(b.up,'zh-CN');
+        return b.date.localeCompare(a.date);
+      });
+    }
+
+    function suggestionMarkup(video) {
+      const suggestion = video.suggestion;
+      if (!suggestion || video.ignored || videoSourceId(video) !== getSourceFolderId()) return '';
+      return `<div class="suggestion"><span class="suggestion-chip ${suggestion.isNew ? 'new' : ''}">${icon('sparkles','icon-sm')}<span>${suggestion.isNew ? '建议新建' : '建议移至'} · ${escapeHTML(suggestion.name)}</span></span><span class="confidence">${suggestion.confidence}% 匹配</span><button class="mini-action" data-action="accept-suggestion" data-id="${video.id}"><span>采用</span></button><button class="mini-action" data-action="dismiss-suggestion" data-id="${video.id}"><span>忽略</span></button></div>`;
+    }
+
+    function videoCard(video) {
+      const folder = getFolder(videoSourceId(video));
+      const selected = ui.selected.has(video.id);
+      const folderOptions = targetFolders().map(item => `<option value="${item.id}">${escapeHTML(item.name)}</option>`).join('');
+      return `<article class="video-card ${selected ? 'selected' : ''}" data-video-id="${video.id}">
+        <div class="card-side"><input class="check video-check" type="checkbox" data-id="${video.id}" aria-label="选择 ${escapeHTML(video.title)}" ${selected ? 'checked' : ''}><button class="drag-handle" data-id="${video.id}" aria-label="拖动整理 ${escapeHTML(video.title)}" title="按住拖到收藏夹">${icon('grip','icon-sm')}</button></div>
+        <div class="thumb" style="--thumb:${THUMBS[video.thumb] || THUMBS.tech}">${video.cover ? `<img class="real-cover" src="${escapeHTML(video.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<span class="thumb-art">${icon(video.art || 'play','icon-sm')}</span><span class="thumb-play">${icon('play','icon-sm')}</span><span class="thumb-duration">${escapeHTML(video.duration || '—')}</span></div>
+        <div class="video-info"><h3 class="video-title">${escapeHTML(video.title)}</h3><div class="video-meta"><span>${icon('play','icon-sm')}${escapeHTML(video.up)}</span><span>${icon('clock','icon-sm')}${escapeHTML(video.date)}</span>${folder ? `<span style="color:${folder.color}">${icon('folder','icon-sm')}${escapeHTML(folder.name)}</span>` : ''}</div>${suggestionMarkup(video)}</div>
+        <select class="move-select" data-id="${video.id}" aria-label="移动 ${escapeHTML(video.title)}"><option value="">${video.ignored ? '选择恢复位置…' : '移动到其他收藏夹…'}</option>${folderOptions}</select>
+      </article>`;
+    }
+
+    function renderBulkBar() {
+      const container = $('#bulk-container');
+      const count = ui.selected.size;
+      if (!count) { container.innerHTML = ''; return; }
+      container.innerHTML = `<div class="bulk-bar"><span>已选择 ${count} 条视频</span><select class="select" id="bulk-target" aria-label="批量移动目标"><option value="">选择收藏夹</option>${targetFolders().map(folder => `<option value="${folder.id}">${escapeHTML(folder.name)}</option>`).join('')}</select><button class="btn btn-sm btn-primary" data-action="bulk-move"><span>移动</span></button><button class="btn btn-sm btn-ghost" data-action="clear-selection"><span>取消</span></button></div>`;
+    }
+
+    function renderVideos() {
+      const videos = filteredVideos();
+      const list = $('#video-list');
+      if (!videos.length) {
+        const isSearch = !!ui.search;
+        list.innerHTML = `<div class="empty-state"><div class="empty-art">${icon(isSearch ? 'search' : 'check','icon-lg')}</div><h3>${isSearch ? '没有找到匹配的收藏' : ui.listMode === 'pending' ? '这里已经整理干净了' : '这里暂时没有视频'}</h3><p>${isSearch ? '换个关键词试试，或清空搜索条件。' : ui.listMode === 'pending' ? '可以导入新的收藏，或回顾已经整理好的主题。' : '切换其他列表继续查看。'}</p></div>`;
+      } else {
+        const visible = videos.slice(0, ui.visibleCount);
+        list.innerHTML = visible.map(videoCard).join('') + (videos.length > visible.length ? `<div class="list-more"><span>已显示 ${visible.length} / ${videos.length} 条</span><button class="btn btn-sm" data-action="load-more">再显示 ${Math.min(60, videos.length - visible.length)} 条</button></div>` : '');
+      }
+      renderBulkBar();
+    }
+
+    function folderCard(folder) {
+      const count = state.videos.filter(video => videoSourceId(video) === String(folder.id)).length;
+      return `<button class="folder-card" data-action="folder-detail" data-folder="${folder.id}" style="--folder-color:${folder.color};--folder-soft:${folder.soft}"><span class="folder-icon">${icon(folder.icon)}</span><span class="folder-text"><span class="folder-name">${escapeHTML(folder.name)}</span><span class="folder-desc">${escapeHTML(folder.desc)}</span></span><span class="folder-count"><span>${count}</span>${icon('chevron','icon-sm')}</span></button>`;
+    }
+    function renderFolders() { $('#folder-list').innerHTML = targetFolders().map(folderCard).join('') || '<div class="empty-state" style="padding:22px 10px"><p>当前只有一个收藏夹，可先新建目标收藏夹。</p></div>'; }
+
+    function renderFolderGrid() {
+      $('#folder-grid').innerHTML = allFolders().map(folder => {
+        const videos = state.videos.filter(video => videoSourceId(video) === String(folder.id));
+        const latest = videos.sort((a,b) => b.date.localeCompare(a.date))[0];
+        return `<article class="folder-large" style="--folder-color:${folder.color};--folder-soft:${folder.soft}"><div class="folder-large-top"><span class="folder-icon">${icon(folder.icon,'icon-lg')}</span><button class="icon-btn" data-action="edit-folder" data-folder="${folder.id}" aria-label="编辑 ${escapeHTML(folder.name)}">${icon('edit','icon-sm')}</button></div><h3>${escapeHTML(folder.name)}</h3><p>${escapeHTML(folder.desc)}</p><div class="folder-large-bottom"><div><strong>${videos.length} 条视频</strong><span>${latest ? ` · 最近收藏 ${latest.date.slice(5)}` : ' · 等待第一条收藏'}</span></div><button class="btn btn-sm btn-soft" data-action="select-source" data-folder="${folder.id}"><span>整理</span></button><button class="btn btn-sm btn-ghost" data-action="folder-detail" data-folder="${folder.id}"><span>查看</span>${icon('chevron','icon-sm')}</button></div></article>`;
+      }).join('') + `<button class="folder-large" data-action="add-folder" style="display:grid;place-items:center;border-style:dashed;color:#9295a0;box-shadow:none;background:transparent"><span style="display:grid;place-items:center;gap:12px">${icon('plus','icon-lg')}<span>创建一个新主题</span></span></button>`;
+    }
+
+    function renderReport() {
+      const categorized = state.videos.filter(video => video.category).length;
+      const total = state.videos.length;
+      const percent = total ? Math.round(categorized / total * 100) : 100;
+      const remaining = pendingVideos().length;
+      $('#health-report').innerHTML = `<h2>收藏整理健康度</h2><p class="report-sub">根据当前归类进度实时计算</p><div class="health-wrap"><div class="health-ring" style="--progress:${percent}"><div class="health-value"><strong>${percent}%</strong><span>整理完成</span></div></div><div class="health-copy"><h3>${remaining ? `再整理 ${remaining} 条，就完成了` : '收藏结构很清晰'}</h3><p>${remaining ? '优先采用高置信建议，再手动处理模糊主题，能更快完成整理。' : '所有视频都有了自己的位置。后续新增收藏也会先进入待整理列表。'}</p></div></div>`;
+      const max = Math.max(1,...state.folders.map(folder => state.videos.filter(video => video.category === folder.id).length));
+      $('#distribution').innerHTML = state.folders.map(folder => {
+        const count = state.videos.filter(video => video.category === folder.id).length;
+        return `<div class="distribution-row"><span>${escapeHTML(folder.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${count/max*100}%;--bar-color:${folder.color}"></div></div><span>${count}</span></div>`;
+      }).join('');
+      const suggestions = validSuggestions();
+      $('#report-suggestion-count').textContent = `${suggestions.length} 条`;
+      $('#suggestion-rows').innerHTML = suggestions.length ? suggestions.map(video => `<div class="table-row"><span class="table-title" title="${escapeHTML(video.title)}">${escapeHTML(video.title)}</span><span class="table-target">${icon('sparkles','icon-sm')}<span>${video.suggestion.isNew ? '新建 · ' : ''}${escapeHTML(video.suggestion.name)}</span></span><span class="confidence-pill">${video.suggestion.confidence}%</span><button class="btn btn-sm btn-soft" data-action="accept-suggestion" data-id="${video.id}"><span>采用建议</span></button></div>`).join('') : `<div class="empty-state"><div class="empty-art">${icon('check','icon-lg')}</div><h3>没有待确认的建议</h3><p>当前来源的建议已处理，或这个收藏夹已清空。</p></div>`;
+    }
+
+    /* =========================
+       Organizing actions
+       ========================= */
+    function snapshot() {
+      ui.history.push({ folders:clone(state.folders), videos:clone(state.videos), organizedCount:state.organizedCount });
+      if (ui.history.length > 20) ui.history.shift();
+    }
+    function undo() {
+      const previous = ui.history.pop();
+      if (!previous) return;
+      state = previous;
+      ui.selected.clear();
+      renderAll();
+      toast('已撤销上一步整理操作');
+    }
+    function ensureFolderForSuggestion(suggestion) {
+      if (suggestion.folderId && getFolder(suggestion.folderId)) return suggestion.folderId;
+      const existing = state.folders.find(folder => folder.key === suggestion.key);
+      if (existing) return existing.id;
+      const meta = NEW_FOLDER_META[suggestion.key] || { name:suggestion.name, desc:'AI 识别的新收藏主题', color:'#39a58d', soft:'#eaf8f4', icon:'sparkles' };
+      const id = `${suggestion.key}-${Date.now()}`;
+      state.folders.push({ id, key:suggestion.key, ...meta });
+      return id;
+    }
+    function moveVideos(ids, folderId, message) {
+      folderId = normalizeFolderId(folderId);
+      const targets = ids.map(getVideo).filter(Boolean);
+      if (!targets.length) return;
+      snapshot();
+      targets.forEach(video => {
+        video.category = folderId || null;
+        video.ignored = false;
+        if (folderId) video.suggestion = null;
+      });
+      ui.selected.clear();
+      renderAll();
+      const folder = getFolder(folderId);
+      toast(message || `已将 ${targets.length} 条视频移至「${folder?.name || '默认收藏夹'}」`, true);
+    }
+    function acceptSuggestion(id) {
+      const video = getVideo(id);
+      if (!video?.suggestion) return;
+      snapshot();
+      const folderId = ensureFolderForSuggestion(video.suggestion);
+      const folder = getFolder(folderId);
+      video.category = folderId;
+      video.suggestion = null;
+      video.ignored = false;
+      ui.selected.delete(id);
+      renderAll();
+      toast(`已整理到「${folder.name}」`, true);
+    }
+    function acceptHighConfidence() {
+      const targets = validSuggestions().filter(video => video.suggestion.confidence >= 85);
+      if (!targets.length) { toast('暂时没有可批量采用的高置信建议'); return; }
+      snapshot();
+      targets.forEach(video => {
+        const folderId = ensureFolderForSuggestion(video.suggestion);
+        video.category = folderId;
+        video.suggestion = null;
+      });
+      renderAll();
+      toast(`已采用 ${targets.length} 条高置信建议`, true);
+    }
+
+    /* =========================
+       AI analysis flow
+       ========================= */
+    function analyze() {
+      const targets = pendingVideos();
+      if (!targets.length) { toast(`「${getFolder(getSourceFolderId())?.name || '当前收藏夹'}」暂无视频，无需分析`); return; }
+      openModal(`<div class="modal-head"><div><h2>AI 正在理解你的收藏</h2><p>${connectionMode === 'bilibili' ? '正在使用 B 站真实标题与简介，分析在本机完成。' : '仅在本地分析演示数据，不会上传视频或账号信息。'}</p></div><button class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x','icon-sm')}</button></div><div class="modal-body"><div class="analysis-state"><div class="analysis-orb">${icon('sparkles','icon-lg')}</div><h3 id="analysis-title">正在读取收藏信息</h3><p id="analysis-copy">准备分析 ${targets.length} 条待整理视频</p><div class="progress-track"><div class="progress-bar" id="analysis-progress"></div></div><div class="analysis-steps" id="analysis-steps"><div class="analysis-step active"><span class="step-dot">1</span><span>读取标题、简介与标签</span></div><div class="analysis-step"><span class="step-dot">2</span><span>提取主题并识别相似内容</span></div><div class="analysis-step"><span class="step-dot">3</span><span>匹配现有收藏夹与新主题</span></div></div></div></div>`);
+      let step = 0;
+      clearInterval(ui.analysisTimer);
+      ui.analysisTimer = setInterval(() => {
+        step += 1;
+        const progress = [32,68,92][step-1] || 100;
+        const bar = $('#analysis-progress');
+        if (!bar) { clearInterval(ui.analysisTimer); return; }
+        bar.style.width = `${progress}%`;
+        const steps = $$('.analysis-step');
+        steps.forEach((item,index) => { item.classList.toggle('done',index < step); item.classList.toggle('active',index === step); if(index < step) item.querySelector('.step-dot').innerHTML = icon('check','icon-sm'); });
+        if (step === 1) { $('#analysis-title').textContent = '正在提取内容主题'; $('#analysis-copy').textContent = '寻找相近主题与收藏脉络'; }
+        if (step === 2) { $('#analysis-title').textContent = '正在生成分类建议'; $('#analysis-copy').textContent = '比较现有收藏夹，并检查潜在的新主题'; }
+        if (step >= 3) {
+          clearInterval(ui.analysisTimer);
+          targets.forEach(video => { video.suggestion = classifyVideo(video); });
+          saveState();
+          setTimeout(showAnalysisResults, 380);
+        }
+      }, 650);
+    }
+
+    function showAnalysisResults() {
+      if (!$('#modal-root').firstElementChild) return;
+      const suggestions = validSuggestions();
+      const high = suggestions.filter(video => video.suggestion.confidence >= 85).length;
+      const newThemes = [...new Set(suggestions.filter(video => video.suggestion.isNew).map(video => video.suggestion.key))];
+      renderAll();
+      openModal(`<div class="modal-head"><div><h2>分类建议已生成</h2><p>建议不会自动改动收藏，确认后才会整理。</p></div><button class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x','icon-sm')}</button></div><div class="modal-body"><div class="result-summary"><div class="result-stat"><strong>${suggestions.length}</strong><span>分类建议</span></div><div class="result-stat"><strong>${high}</strong><span>高置信建议</span></div><div class="result-stat"><strong>${newThemes.length}</strong><span>新主题</span></div></div>${newThemes.length ? newThemes.map(key => { const meta = NEW_FOLDER_META[key]; const count = suggestions.filter(video => video.suggestion.key === key).length; return `<div class="new-theme"><span class="folder-icon">${icon('sparkles','icon-sm')}</span><div class="new-theme-copy"><strong>发现新主题「${meta.name}」</strong><span>${count} 条视频适合单独归类，采用建议时会自动创建。</span></div></div>`; }).join('') : `<div class="notice">${icon('check','icon-sm')}<span>所有建议都能匹配到现有收藏夹，没有发现需要单独创建的新主题。</span></div>`}<p class="form-help">提示：置信度达到 85% 的建议可一键采用，其余建议建议先确认。</p></div><div class="modal-foot"><button class="btn" data-action="close-modal"><span>逐条确认</span></button><button class="btn btn-primary" data-action="analysis-accept" ${high ? '' : 'disabled'}><span>采用 ${high} 条高置信建议</span></button></div>`);
+    }
+
+    /* =========================
+       Modals and folder management
+       ========================= */
+    function openModal(content) {
+      $('#modal-root').innerHTML = `<div class="modal-overlay"><section class="modal" role="dialog" aria-modal="true">${content}</section></div>`;
+      document.body.style.overflow = 'hidden';
+      setTimeout(() => $('#modal-root .modal input:not([type=radio]), #modal-root .modal textarea, #modal-root .modal button')?.focus(), 30);
+    }
+    function closeModal() {
+      clearInterval(ui.analysisTimer);
+      $('#modal-root').innerHTML = '';
+      document.body.style.overflow = '';
+    }
+    function folderForm(folderId) {
+      const folder = getFolder(folderId);
+      if (folderId && String(folderId) === String(defaultFolderInfo().id)) { toast('默认收藏夹由 B 站管理，不能在这里重命名或删除'); return; }
+      const colors = ['#fb7299','#6684d9','#9b74d0','#39a58d','#e39a55','#e5769c'];
+      openModal(`<form id="folder-form" data-folder="${folderId || ''}"><div class="modal-head"><div><h2>${folder ? '编辑收藏夹' : '新建收藏夹'}</h2><p>${folder ? '修改名称、说明或主题颜色。' : '为一个清晰的兴趣主题腾出位置。'}</p></div><button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x','icon-sm')}</button></div><div class="modal-body"><div class="form-group"><label class="form-label" for="folder-name">收藏夹名称</label><input class="input" id="folder-name" name="name" maxlength="16" required placeholder="例如：效率提升" value="${escapeHTML(folder?.name || '')}"></div><div class="form-group"><label class="form-label" for="folder-desc">一句说明</label><input class="input" id="folder-desc" name="desc" maxlength="32" placeholder="这个收藏夹准备放什么？" value="${escapeHTML(folder?.desc || '')}"></div><div class="form-group"><span class="form-label">主题颜色</span><div class="color-options">${colors.map((color,index) => `<label class="color-option"><input type="radio" name="color" value="${color}" ${folder?.color === color || (!folder && index === 0) ? 'checked' : ''}><span class="color-dot" style="--option-color:${color}"></span></label>`).join('')}</div></div>${folder ? `<button type="button" class="btn btn-sm btn-ghost" style="color:#c15d6f" data-action="delete-folder" data-folder="${folder.id}">${icon('trash','icon-sm')}<span>删除收藏夹（视频返回默认）</span></button>` : ''}</div><div class="modal-foot"><button type="button" class="btn" data-action="close-modal"><span>取消</span></button><button type="submit" class="btn btn-primary"><span>${folder ? '保存修改' : '创建收藏夹'}</span></button></div></form>`);
+    }
+    function saveFolder(form) {
+      const data = new FormData(form);
+      const name = String(data.get('name') || '').trim();
+      if (!name) return;
+      const desc = String(data.get('desc') || '').trim() || '一个刚刚开始的收藏主题';
+      const color = String(data.get('color') || '#fb7299');
+      const soft = `${color}14`;
+      const folderId = form.dataset.folder;
+      snapshot();
+      if (folderId) {
+        const folder = getFolder(folderId);
+        Object.assign(folder,{name,desc,color,soft});
+      } else {
+        state.folders.push({id:`folder-${Date.now()}`,key:`custom-${Date.now()}`,name,desc,color,soft,icon:'folder'});
+      }
+      closeModal(); renderAll(); toast(folderId ? '收藏夹信息已更新' : `已创建「${name}」`, true);
+    }
+    function folderDetail(folderId) {
+      const folder = getFolder(folderId);
+      if (!folder) return;
+      const videos = state.videos.filter(video => videoSourceId(video) === String(folderId));
+      const isDefault = String(folderId) === String(defaultFolderInfo().id);
+      openModal(`<div class="modal-head"><div><h2>${escapeHTML(folder.name)}</h2><p>${escapeHTML(folder.desc)} · ${videos.length} 条视频</p></div><button class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x','icon-sm')}</button></div><div class="modal-body">${videos.length ? `<div class="folder-detail-list">${videos.map(video => `<div class="folder-detail-item"><span title="${escapeHTML(video.title)}">${escapeHTML(video.title)}</span>${isDefault ? '' : `<button class="btn btn-sm btn-ghost" data-action="remove-from-folder" data-id="${video.id}"><span>移出</span></button>`}</div>`).join('')}</div>` : `<div class="empty-state"><div class="empty-art">${icon('folder','icon-lg')}</div><h3>这个收藏夹还是空的</h3><p>选择它作为整理来源，或把其他视频拖进来。</p></div>`}</div><div class="modal-foot"><button class="btn" data-action="select-source" data-folder="${folderId}">${icon('layers','icon-sm')}<span>整理这个收藏夹</span></button>${isDefault ? '' : `<button class="btn" data-action="edit-folder" data-folder="${folderId}">${icon('edit','icon-sm')}<span>编辑收藏夹</span></button>`}<button class="btn btn-primary" data-action="close-modal"><span>完成</span></button></div>`);
+    }
+    function deleteFolderConfirm(folderId) {
+      const folder = getFolder(folderId);
+      const count = state.videos.filter(video => video.category === folderId).length;
+      openModal(`<div class="modal-head"><div><h2>删除「${escapeHTML(folder.name)}」？</h2><p>收藏夹将从本地演示数据中移除。</p></div><button class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x','icon-sm')}</button></div><div class="modal-body"><div class="notice">${icon('info','icon-sm')}<span>${count} 条视频会返回默认收藏夹，不会被删除。</span></div></div><div class="modal-foot"><button class="btn" data-action="close-modal"><span>取消</span></button><button class="btn btn-primary" data-action="confirm-delete-folder" data-folder="${folderId}"><span>确认删除</span></button></div>`);
+    }
+    function importModal() {
+      const example = '[\n  {\n    "title": "视频标题",\n    "up": "UP主名称",\n    "description": "视频简介",\n    "tags": ["标签1", "标签2"],\n    "duration": "10:00"\n  }\n]';
+      openModal(`<div class="modal-head"><div><h2>导入收藏数据</h2><p>使用 JSON 添加视频，导入后默认进入待整理列表。</p></div><button class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x','icon-sm')}</button></div><div class="modal-body"><div class="notice">${icon('info','icon-sm')}<span>当前演示版未连接 B 站账号，不会请求登录或自动同步。真实账号同步需后续接入授权与数据接口。</span></div><div class="form-group"><label class="form-label" for="import-json">收藏 JSON</label><textarea class="textarea" id="import-json" placeholder="${escapeHTML(example)}"></textarea><p class="form-help">支持数组，或包含 videos 数组的对象。必需字段为 title；可附 up、description、tags、duration、date。</p></div></div><div class="modal-foot"><button class="btn" data-action="fill-example"><span>填入示例</span></button><button class="btn btn-primary" data-action="confirm-import"><span>导入并分析</span></button></div>`);
+    }
+    function importVideos() {
+      const raw = $('#import-json').value.trim();
+      if (!raw) { toast('请先粘贴收藏 JSON'); return; }
+      try {
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed) ? parsed : parsed.videos;
+        if (!Array.isArray(list) || !list.length) throw new Error('empty');
+        const valid = list.filter(item => item && typeof item.title === 'string' && item.title.trim());
+        if (!valid.length) throw new Error('invalid');
+        snapshot();
+        valid.forEach((item,index) => {
+          const video = { id:`import-${Date.now()}-${index}`, title:item.title.trim(), up:String(item.up || '未知 UP 主'), description:String(item.description || item.desc || ''), tags:Array.isArray(item.tags) ? item.tags.map(String) : [], duration:String(item.duration || '—'), date:String(item.date || new Date().toISOString().slice(0,10)), category:null, thumb:['tech','purple','green','orange','teal'][index % 5], art:'play' };
+          video.suggestion = classifyVideo(video);
+          state.videos.unshift(video);
+        });
+        closeModal(); ui.listMode = 'pending'; ui.view = 'workspace'; renderAll(); toast(`已导入 ${valid.length} 条收藏，并生成分类建议`, true);
+      } catch (error) { toast('JSON 格式不正确，请检查后重试'); }
+    }
+    function resetDemo() {
+      openModal(`<div class="modal-head"><div><h2>恢复示例数据？</h2><p>此操作会重置当前浏览器中的演示收藏。</p></div><button class="icon-btn" data-action="close-modal">${icon('x','icon-sm')}</button></div><div class="modal-body"><div class="notice">${icon('info','icon-sm')}<span>你导入的数据和手动整理结果会被清除，但不会影响 B 站账号。</span></div></div><div class="modal-foot"><button class="btn" data-action="close-modal"><span>取消</span></button><button class="btn btn-primary" data-action="confirm-reset"><span>恢复示例</span></button></div>`);
+    }
+
+    /* =========================
+       Pointer-based swipe / drag
+       ========================= */
+    let drag = null;
+    document.addEventListener('pointerdown', event => {
+      const handle = event.target.closest('.drag-handle');
+      if (!handle || event.button !== 0) return;
+      const card = handle.closest('.video-card');
+      drag = { id:handle.dataset.id, card, handle, pointerId:event.pointerId, startX:event.clientX, startY:event.clientY, active:false, ghost:null, target:null };
+      handle.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    document.addEventListener('pointermove', event => {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      const distance = Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY);
+      if (!drag.active && distance < 7) return;
+      if (!drag.active) {
+        drag.active = true;
+        drag.ghost = drag.card.cloneNode(true);
+        drag.ghost.classList.add('drag-ghost');
+        document.body.appendChild(drag.ghost);
+        document.body.classList.add('is-dragging');
+      }
+      event.preventDefault();
+      drag.ghost.style.left = `${event.clientX + 15}px`;
+      drag.ghost.style.top = `${event.clientY + 15}px`;
+      const under = document.elementFromPoint(event.clientX,event.clientY);
+      const target = under?.closest('.folder-card');
+      if (drag.target !== target) {
+        drag.target?.classList.remove('drop-active');
+        drag.target = target || null;
+        drag.target?.classList.add('drop-active');
+      }
+    }, {passive:false});
+    function endDrag(event) {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      const wasActive = drag.active;
+      const targetId = drag.target?.dataset.folder;
+      const id = drag.id;
+      drag.target?.classList.remove('drop-active');
+      drag.ghost?.remove();
+      document.body.classList.remove('is-dragging');
+      drag = null;
+      if (wasActive && targetId) moveVideos([id],targetId);
+    }
+    document.addEventListener('pointerup',endDrag);
+    document.addEventListener('pointercancel',endDrag);
+
+    /* =========================
+       Events and feedback
+       ========================= */
+    function toast(message, withUndo = false) {
+      const element = document.createElement('div');
+      element.className = 'toast';
+      element.innerHTML = `<span class="toast-icon">${icon('check','icon-sm')}</span><span>${escapeHTML(message)}</span>${withUndo ? '<button data-action="undo">撤销</button>' : ''}`;
+      $('#toast-stack').appendChild(element);
+      setTimeout(() => element.remove(), 4200);
+    }
+
+    document.addEventListener('click', event => {
+      const actionElement = event.target.closest('[data-action]');
+      if (!actionElement) {
+        if (event.target.classList.contains('modal-overlay')) closeModal();
+        return;
+      }
+      const action = actionElement.dataset.action;
+      const id = actionElement.dataset.id;
+      const folderId = actionElement.dataset.folder;
+      if (action === 'nav') { const nextView = actionElement.dataset.view; if (nextView === 'quick' && ui.view !== 'quick') { const stage = $('#quick-stage'); if (stage) delete stage.dataset.videoId; } ui.view = nextView; updateHeader(); window.scrollTo({top:0,behavior:'smooth'}); }
+      if (action === 'list-mode') { ui.listMode = actionElement.dataset.mode; ui.visibleCount = 60; ui.selected.clear(); renderVideos(); updateHeader(); }
+      if (action === 'load-more') { ui.visibleCount += 60; renderVideos(); }
+      if (action === 'analyze') analyze();
+      if (action === 'accept-all') acceptHighConfidence();
+      if (action === 'analysis-accept') { closeModal(); acceptHighConfidence(); }
+      if (action === 'accept-suggestion') acceptSuggestion(id);
+      if (action === 'dismiss-suggestion') { const video = getVideo(id); if(video){ snapshot(); video.suggestion = null; renderAll(); toast('已忽略这条建议',true); } }
+      if (action === 'add-folder') folderForm();
+      if (action === 'edit-folder') folderForm(folderId);
+      if (action === 'folder-detail' && !drag) folderDetail(folderId);
+      if (action === 'select-source') selectSourceFolder(folderId,'workspace');
+      if (action === 'delete-folder') deleteFolderConfirm(folderId);
+      if (action === 'confirm-delete-folder') deleteFolder(folderId);
+      if (action === 'remove-from-folder') { closeModal(); moveVideos([id],null,'已移回默认收藏夹'); }
+      if (action === 'import') importModal();
+      if (action === 'fill-example') { $('#import-json').value = JSON.stringify([{title:'示例：如何用思维导图整理课程笔记',up:'学习实验室',description:'课程笔记与思维导图方法分享',tags:['学习','方法'],duration:'12:20'}],null,2); }
+      if (action === 'confirm-import') importVideos();
+      if (action === 'close-modal') closeModal();
+      if (action === 'undo') undo();
+      if (action === 'clear-selection') { ui.selected.clear(); renderVideos(); }
+      if (action === 'select-all') { const visible = filteredVideos(); const allSelected = visible.length && visible.every(video => ui.selected.has(video.id)); visible.forEach(video => allSelected ? ui.selected.delete(video.id) : ui.selected.add(video.id)); renderVideos(); }
+      if (action === 'bulk-move') { const target = $('#bulk-target')?.value; if(!target){ toast('请先选择目标收藏夹'); return; } moveVideos([...ui.selected],target); }
+    });
+
+    document.addEventListener('change', event => {
+      if (['source-folder-select','quick-source-folder-select'].includes(event.target.id)) selectSourceFolder(event.target.value,ui.view);
+      if (event.target.classList.contains('video-check')) {
+        event.target.checked ? ui.selected.add(event.target.dataset.id) : ui.selected.delete(event.target.dataset.id);
+        renderVideos();
+      }
+      if (event.target.classList.contains('move-select')) {
+        const value = event.target.value;
+        const id = event.target.dataset.id;
+        if (value === '__restore__') moveVideos([id],null,'已返回默认收藏夹');
+        else if (value) moveVideos([id],value);
+      }
+    });
+    document.addEventListener('submit', event => { if(event.target.id === 'folder-form'){ event.preventDefault(); saveFolder(event.target); } });
+    document.addEventListener('keydown', event => { if(event.key === 'Escape' && $('#modal-root').firstElementChild) closeModal(); if((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){ event.preventDefault(); undo(); } });
+    $('#search-input').addEventListener('input', event => { ui.search = event.target.value; ui.visibleCount = 60; renderVideos(); });
+    $('#sort-select').addEventListener('change', event => { ui.sort = event.target.value; ui.visibleCount = 60; renderVideos(); });
+
+    // Keep the demo resettable from the browser console without exposing account actions.
+    window.cangxuDemo = { reset:resetDemo };
+    renderAll();
+  </script>
+
+  <script>
+    /* =========================================================
+       B站直连层：本地 API、扫码登录、真实数据与写回操作
+       ========================================================= */
+    let connectionMode = 'demo';
+    let hasRealData = false;
+    let qrTimer = null;
+    let qrPolling = false;
+    let qrKey = '';
+    const demoUpdateHeader = updateHeader;
+    const demoVideoCard = videoCard;
+    const demoCloseModal = closeModal;
+    const demoFolderForm = folderForm;
+    const demoToast = toast;
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        method:options.method || 'GET',
+        headers:options.body ? { 'Content-Type':'application/json' } : undefined,
+        body:options.body ? JSON.stringify(options.body) : undefined
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload.ok === false) {
+        const error = new Error(payload.error || `请求失败（${response.status}）`);
+        error.authRequired = Boolean(payload.authRequired);
+        throw error;
+      }
+      return payload;
+    }
+    function formatDuration(seconds) {
+      const total = Math.max(0, Number(seconds || 0));
+      const hours = Math.floor(total / 3600);
+      const minutes = Math.floor(total % 3600 / 60);
+      const secs = total % 60;
+      return hours ? `${hours}:${String(minutes).padStart(2,'0')}:${String(secs).padStart(2,'0')}` : `${String(minutes).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+    }
+    function localDate(timestamp, fallback) {
+      if (!timestamp) return String(fallback || '').slice(0,10) || new Date().toISOString().slice(0,10);
+      const date = new Date(timestamp * 1000);
+      return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+    }
+    function inferFolderKey(name) {
+      const text = String(name || '').toLowerCase();
+      let best = { key:`custom-${text}`, score:0 };
+      Object.entries(KEYWORDS).forEach(([key,words]) => {
+        const score = words.reduce((sum,word) => sum + (text.includes(word.toLowerCase()) ? 1 : 0),0);
+        if (score > best.score) best = { key, score };
+      });
+      return best.key;
+    }
+
+    classifyVideo = function(video) {
+      const text = [video.title,video.description,...(video.tags || [])].join(' ').toLowerCase();
+      let best = { key:null, folder:null, score:0 };
+      state.folders.forEach(folder => {
+        if (String(folder.id) === getSourceFolderId()) return;
+        const words = [...(KEYWORDS[folder.key] || []), folder.name];
+        const score = words.reduce((sum,word) => sum + (word && text.includes(String(word).toLowerCase()) ? 1 : 0),0);
+        if (score > best.score) best = { key:folder.key, folder, score };
+      });
+      if (!best.folder) {
+        Object.entries(KEYWORDS).forEach(([key,words]) => {
+          const score = words.reduce((sum,word) => sum + (text.includes(word.toLowerCase()) ? 1 : 0),0);
+          if (score > best.score) best = { key, folder:null, score };
+        });
+      }
+      if (!best.key || !best.score) return null;
+      return {
+        key:best.key, folderId:best.folder ? best.folder.id : null,
+        name:best.folder ? best.folder.name : (NEW_FOLDER_META[best.key]?.name || '新主题'),
+        isNew:!best.folder, confidence:Math.min(97,72 + best.score * 5)
+      };
+    };
+
+    saveState = function() {
+      if (connectionMode === 'bilibili') return;
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+    };
+
+    updateHeader = function() {
+      demoUpdateHeader();
+      const online = connectionMode === 'bilibili';
+      $('#import-btn').classList.toggle('hidden',online);
+      $('#undo-btn').disabled = online || ui.history.length === 0;
+      $('#undo-btn').title = online ? '直连模式请手动移回，避免本地与 B 站状态不一致' : '撤销上一步';
+      $('#connect-label').textContent = online ? `B站 · ${state.user?.uname || '已连接'}` : '连接 B 站';
+      $('#account-dot').classList.toggle('online',online);
+      $('#connection-dot').style.background = online ? '#4bc49f' : '#777b86';
+      $('#connection-status').textContent = online ? `已连接 B 站 · ${state.videos.length} 条收藏` : '演示模式 · 点击右上角连接 B 站';
+      $('#footer-note').textContent = online
+        ? '藏序 · B站直连版　|　移动与收藏夹修改会写入你的 B 站账号；Cookie 仅保存在本机'
+        : '藏序 · 演示模式　|　连接 B 站后可读取并整理真实收藏';
+      $('#ai-note-copy').textContent = online
+        ? 'AI 当前依据 B 站真实标题、简介、分区与现有收藏夹进行本地关键词分类；暂不等同于视频语音或画面理解。'
+        : '演示版依据标题、简介与标签进行本地关键词分类，不会上传数据；接入多模态模型后可扩展字幕、语音和画面理解。';
+      $('#accept-all-btn').disabled = online && ui.syncing ? true : validSuggestions().filter(video => video.suggestion.confidence >= 85).length === 0;
+      $$('[data-action="analyze"]').forEach(button => button.disabled = Boolean(ui.syncing));
+    };
+
+    videoCard = function(video) {
+      if (connectionMode !== 'bilibili') return demoVideoCard(video);
+      const folder = getFolder(videoSourceId(video));
+      const selected = ui.selected.has(video.id);
+      const folderOptions = targetFolders().map(item => `<option value="${item.id}">${escapeHTML(item.name)}</option>`).join('');
+      const tag = video.url ? 'a' : 'div';
+      const linkAttrs = video.url ? `href="${escapeHTML(video.url)}" target="_blank" rel="noopener noreferrer" title="在 B 站打开"` : '';
+      const cover = video.cover ? `<img class="real-cover" src="${escapeHTML(video.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+      return `<article class="video-card ${selected ? 'selected' : ''}" data-video-id="${video.id}">
+        <div class="card-side"><input class="check video-check" type="checkbox" data-id="${video.id}" aria-label="选择 ${escapeHTML(video.title)}" ${selected ? 'checked' : ''}><button class="drag-handle" data-id="${video.id}" aria-label="拖动整理 ${escapeHTML(video.title)}" title="按住拖到收藏夹" ${ui.syncing ? 'disabled' : ''}>${icon('grip','icon-sm')}</button></div>
+        <${tag} class="thumb" ${linkAttrs} style="--thumb:${THUMBS[video.thumb] || THUMBS.tech}">${cover}<span class="thumb-play">${icon('play','icon-sm')}</span>${video.invalid ? '<span class="invalid-badge">已失效</span>' : ''}<span class="thumb-duration">${escapeHTML(video.duration || '—')}</span></${tag}>
+        <div class="video-info"><h3 class="video-title">${escapeHTML(video.title)}</h3><div class="video-meta"><span>${icon('play','icon-sm')}${escapeHTML(video.up)}</span><span>${icon('clock','icon-sm')}${escapeHTML(video.date)}</span>${folder ? `<span style="color:${folder.color}">${icon('folder','icon-sm')}${escapeHTML(folder.name)}</span>` : ''}</div>${suggestionMarkup(video)}</div>
+        <select class="move-select" data-id="${video.id}" aria-label="移动 ${escapeHTML(video.title)}" ${ui.syncing ? 'disabled' : ''}><option value="">移动到其他收藏夹…</option>${folderOptions}</select>
+      </article>`;
+    };
+
+    function normalizeRealData(data) {
+      const palette = [
+        ['#6684d9','#eef2ff','code'],['#9b74d0','#f5effc','book'],['#e39a55','#fff5e9','coffee'],
+        ['#e5769c','#fff0f5','music'],['#39a58d','#eaf8f4','sparkles'],['#c6856f','#fbf0ec','folder']
+      ];
+      const folders = data.folders.map((folder,index) => {
+        const style = palette[index % palette.length];
+        return {
+          id:String(folder.id), key:inferFolderKey(folder.title), name:folder.title,
+          desc:folder.intro || `${folder.mediaCount} 条收藏 · ${folder.privacy ? '私密' : '公开'}`,
+          color:style[0], soft:style[1], icon:style[2], privacy:folder.privacy, mediaCount:folder.mediaCount
+        };
+      });
+      const defaultId = String(data.defaultFolder.id);
+      const videos = data.videos.map(video => ({
+        id:video.id, mediaId:video.mediaId, mediaType:video.mediaType,
+        title:video.title, up:video.up, description:video.description, tags:video.tags || [],
+        duration:formatDuration(video.durationSeconds), date:localDate(video.favoriteTime,data.syncedAt),
+        category:String(video.folderId) === defaultId ? null : String(video.folderId),
+        cover:video.cover ? `/api/img?u=${encodeURIComponent(video.cover)}` : '',
+        url:video.url, bvid:video.bvid, invalid:video.invalid,
+        width:Number(video.width || 0), height:Number(video.height || 0),
+        thumb:Object.keys(THUMBS)[Number(video.mediaId) % Object.keys(THUMBS).length] || 'tech', art:'play'
+      }));
+      state = {
+        folders, videos, defaultFolder:data.defaultFolder, user:data.user,
+        syncedAt:data.syncedAt, syncErrors:data.errors || [], organizedCount:videos.filter(video => video.category).length
+      };
+      const availableSources = [defaultId, ...folders.map(folder => String(folder.id))];
+      if (!availableSources.includes(String(ui.sourceFolder))) ui.sourceFolder = defaultId;
+      state.videos.forEach(video => { video.suggestion = null; });
+      initializeSuggestions();
+      hasRealData = true;
+    }
+
+    syncBilibili = async function(options = {}) {
+      if (ui.syncing && !options.force) return;
+      ui.syncing = true;
+      updateHeader();
+      if (!options.silent) openModal(`<div class="modal-head"><div><h2>正在同步 B 站收藏</h2><p>读取收藏夹、标题、简介与封面，请稍候。</p></div></div><div class="modal-body"><div class="busy-line">${icon('undo','icon-lg spin')}<span>正在读取真实收藏，收藏较多时需要更长时间…</span></div></div>`);
+      try {
+        const payload = await api('/api/bootstrap');
+        connectionMode = 'bilibili';
+        normalizeRealData(payload.data);
+        ui.selected.clear(); ui.history = []; ui.visibleCount = 60;
+        renderAll();
+        if (!options.silent) closeModal();
+        if (state.syncErrors.length) toast(`有 ${state.syncErrors.length} 个收藏夹未能读取，其余数据已同步`);
+        return payload.data;
+      } catch (error) {
+        console.error('[藏序] 真实收藏同步或渲染失败', error);
+        if (!options.silent) closeModal();
+        if (error.authRequired) {
+          connectionMode = 'demo'; hasRealData = false; state = loadState(); initializeSuggestions(); renderAll(); showLogin();
+        }
+        toast(error.message || '同步失败');
+        if (options.rethrow) throw error;
+        return null;
+      } finally { ui.syncing = false; updateHeader(); }
+    };
+
+    closeModal = function() {
+      clearInterval(qrTimer); qrTimer = null; qrPolling = false;
+      demoCloseModal();
+    };
+
+    async function startQrLogin() {
+      clearInterval(qrTimer); qrKey = '';
+      const box = $('#qr-code');
+      const status = $('#qr-status');
+      if (!box || !status) return;
+      box.innerHTML = `<div class="qr-placeholder">${icon('sparkles','icon-lg')}<span>正在生成二维码…</span></div>`;
+      try {
+        const payload = await api('/api/auth/qr/create',{ method:'POST' });
+        if (!$('#qr-code')) return;
+        qrKey = payload.key;
+        box.innerHTML = '';
+        if (window.QRCode) new QRCode(box,{ text:payload.url, width:200, height:200, colorDark:'#20222a', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M });
+        else box.innerHTML = `<a href="${escapeHTML(payload.url)}" target="_blank" rel="noopener noreferrer"><span>点击打开登录链接</span></a>`;
+        status.innerHTML = `${icon('info','icon-sm')}<span>请使用 B 站 App 扫码，二维码 3 分钟内有效</span>`;
+        qrTimer = setInterval(async () => {
+          if (qrPolling || !qrKey) return;
+          qrPolling = true;
+          try {
+            const result = await api(`/api/auth/qr/poll?key=${encodeURIComponent(qrKey)}`);
+            const current = $('#qr-status');
+            if (!current) { clearInterval(qrTimer); return; }
+            if (result.status === 'success') {
+              clearInterval(qrTimer); qrTimer = null; qrKey = '';
+              connectionMode = 'bilibili';
+              closeModal(); toast('B 站连接成功，正在读取收藏');
+              await syncBilibili();
+            } else {
+              current.innerHTML = `${icon(result.status === 'scanned' ? 'check' : 'info','icon-sm')}<span>${escapeHTML(result.message)}</span>`;
+              if (result.status === 'expired') { clearInterval(qrTimer); qrTimer = null; }
+            }
+          } catch (error) {
+            const current = $('#qr-status');
+            if (current) current.innerHTML = `${icon('info','icon-sm')}<span>${escapeHTML(error.message)}</span>`;
+          } finally { qrPolling = false; }
+        },1600);
+      } catch (error) {
+        box.innerHTML = `<div class="qr-placeholder">${icon('info','icon-lg')}<span>二维码生成失败</span></div>`;
+        status.innerHTML = `${icon('info','icon-sm')}<span>${escapeHTML(error.message)}</span>`;
+      }
+    }
+
+    function showLogin() {
+      openModal(`<div class="modal-head"><div><h2>连接你的 B 站账号</h2><p>使用 B 站 App 扫码，无需输入密码。</p></div><button class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x','icon-sm')}</button></div><div class="modal-body"><div class="qr-layout"><div class="qr-box" id="qr-code"></div><div class="qr-copy"><h3>扫码后，在手机上确认登录</h3><p>登录 Cookie 仅保存到这台电脑的本地 data 目录，用于读取收藏和执行你确认的整理操作。</p><div class="qr-status" id="qr-status">${icon('info','icon-sm')}<span>正在准备二维码…</span></div></div></div><p class="sync-meta">仅限本人收藏整理；服务仅监听 127.0.0.1，不向公网开放。</p></div><div class="modal-foot"><button class="btn" data-action="demo-mode"><span>暂用演示模式</span></button><button class="btn btn-primary" data-action="refresh-qr"><span>刷新二维码</span></button></div>`);
+      startQrLogin();
+    }
+    function showAccount() {
+      const user = state.user || {};
+      const avatar = user.face ? `/api/img?u=${encodeURIComponent(user.face)}` : '';
+      openModal(`<div class="modal-head"><div><h2>B 站账号已连接</h2><p>真实收藏整理结果会直接写回该账号。</p></div><button class="icon-btn" data-action="close-modal">${icon('x','icon-sm')}</button></div><div class="modal-body"><div class="account-card">${avatar ? `<img class="account-avatar" src="${escapeHTML(avatar)}" alt="B站头像">` : `<span class="folder-icon">${icon('logo')}</span>`}<div class="account-copy"><strong>${escapeHTML(user.uname || 'B站用户')}</strong><span>MID ${escapeHTML(user.mid || '')}</span></div><span class="account-dot online"></span></div><div class="notice">${icon('info','icon-sm')}<span>上次同步：${escapeHTML(state.syncedAt ? new Date(state.syncedAt).toLocaleString('zh-CN') : '尚未同步')}。直连模式不提供一键撤销，请在移动前确认目标。</span></div></div><div class="modal-foot"><button class="btn btn-ghost" style="color:#c15d6f" data-action="logout"><span>退出连接</span></button><button class="btn btn-primary" data-action="sync-now"><span>立即同步</span></button></div>`);
+    }
+    async function logoutBilibili() {
+      try { await api('/api/auth/logout',{ method:'POST' }); } catch {}
+      connectionMode = 'demo'; hasRealData = false; state = loadState(); initializeSuggestions(); ui.selected.clear(); ui.history = [];
+      closeModal(); renderAll(); toast('已删除本机登录信息，进入演示模式');
+    }
+
+    toast = function(message,withUndo = false) { demoToast(message,connectionMode === 'bilibili' ? false : withUndo); };
+    undo = function() {
+      if (connectionMode === 'bilibili') { toast('直连模式不支持一键撤销，请手动移回目标收藏夹'); return; }
+      const previous = ui.history.pop();
+      if (!previous) return;
+      state = previous; ui.selected.clear(); renderAll(); toast('已撤销上一步整理操作');
+    };
+
+    moveVideos = async function(ids,folderId,message) {
+      folderId = normalizeFolderId(folderId);
+      const targets = ids.map(getVideo).filter(Boolean);
+      if (!targets.length || ui.syncing) return;
+      if (connectionMode !== 'bilibili') {
+        snapshot();
+        targets.forEach(video => { video.category = folderId || null; video.ignored = false; if(folderId) video.suggestion = null; });
+        ui.selected.clear(); renderAll();
+        const folder = getFolder(folderId);
+        toast(message || `已将 ${targets.length} 条视频移至「${folder?.name || '默认收藏夹'}」`,true);
+        return;
+      }
+      const target = folderId || String(state.defaultFolder.id);
+      const items = targets.filter(video => String(video.category || state.defaultFolder.id) !== String(target)).map(video => ({
+        mediaId:video.mediaId, type:video.mediaType || 2, source:String(video.category || state.defaultFolder.id)
+      }));
+      if (!items.length) return;
+      ui.syncing = true; updateHeader(); toast(`正在把 ${items.length} 条视频写入 B 站…`);
+      try {
+        await api('/api/move',{ method:'POST', body:{ target, items } });
+        ui.selected.clear();
+        await syncBilibili({ silent:true, force:true, rethrow:true });
+        const folder = getFolder(folderId);
+        toast(message || `B 站已同步：${items.length} 条视频移至「${folder?.name || '默认收藏夹'}」`);
+      } catch (error) { toast(`移动未完成：${error.message}`); }
+      finally { ui.syncing = false; updateHeader(); }
+    };
+
+    async function applyRealSuggestions(videos) {
+      if (!videos.length || ui.syncing) return;
+      ui.syncing = true; updateHeader(); toast(`正在采用 ${videos.length} 条建议并同步 B 站…`);
+      const created = new Map();
+      let changed = false;
+      async function resolveFolder(suggestion) {
+        const existing = state.folders.find(folder => folder.id === suggestion.folderId || folder.key === suggestion.key);
+        if (existing) return existing.id;
+        if (created.has(suggestion.key)) return created.get(suggestion.key);
+        const meta = NEW_FOLDER_META[suggestion.key] || { name:suggestion.name, desc:'AI 识别的新收藏主题' };
+        const response = await api('/api/folders',{ method:'POST', body:{ title:meta.name, intro:meta.desc } });
+        const id = String(response.data?.id || '');
+        if (!id) throw new Error('收藏夹已创建，但没有取得 ID，请同步后重试');
+        created.set(suggestion.key,id); return id;
+      }
+      try {
+        const groups = new Map();
+        for (const video of videos) {
+          const target = await resolveFolder(video.suggestion);
+          if (!groups.has(target)) groups.set(target,[]);
+          groups.get(target).push({ mediaId:video.mediaId, type:video.mediaType || 2, source:videoSourceId(video) });
+        }
+        for (const [target,items] of groups) { await api('/api/move',{ method:'POST', body:{ target,items } }); changed = true; }
+        await syncBilibili({ silent:true, force:true, rethrow:true });
+        toast(`B 站已同步：采用 ${videos.length} 条分类建议`);
+      } catch (error) {
+        toast(`${changed ? '部分建议可能已写入，请核对。' : '操作未完成。'}${error.message}`);
+        await syncBilibili({ silent:true, force:true });
+      } finally { ui.syncing = false; updateHeader(); }
+    }
+
+    acceptSuggestion = async function(id) {
+      const video = getVideo(id);
+      if (!video?.suggestion) return;
+      if (connectionMode === 'bilibili') return applyRealSuggestions([video]);
+      snapshot();
+      const target = ensureFolderForSuggestion(video.suggestion);
+      const folder = getFolder(target);
+      video.category = target; video.suggestion = null; video.ignored = false; ui.selected.delete(id);
+      renderAll(); toast(`已整理到「${folder.name}」`,true);
+    };
+    acceptHighConfidence = async function() {
+      const targets = validSuggestions().filter(video => video.suggestion.confidence >= 85);
+      if (!targets.length) { toast('暂时没有可批量采用的高置信建议'); return; }
+      if (connectionMode === 'bilibili') return applyRealSuggestions(targets);
+      snapshot();
+      targets.forEach(video => { video.category = ensureFolderForSuggestion(video.suggestion); video.suggestion = null; });
+      renderAll(); toast(`已采用 ${targets.length} 条高置信建议`,true);
+    };
+
+    folderForm = function(folderId) {
+      if (folderId && String(folderId) === String(defaultFolderInfo().id)) { toast('默认收藏夹由 B 站管理，不能在这里重命名或删除'); return; }
+      demoFolderForm(folderId);
+      if (connectionMode !== 'bilibili') return;
+      const description = $('#modal-root .modal-head p');
+      if (description) description.textContent = folderId ? '保存后会直接修改 B 站收藏夹名称与简介。' : '将直接在你的 B 站账号中创建私密收藏夹。';
+      const colorGroup = [...document.querySelectorAll('#folder-form .form-group')].find(group => group.querySelector('.color-options'));
+      if (colorGroup) colorGroup.style.display = 'none';
+      const deleteButton = $('#folder-form [data-action="delete-folder"] span');
+      if (deleteButton) deleteButton.textContent = '删除空收藏夹';
+    };
+    saveFolder = async function(form) {
+      const data = new FormData(form);
+      const name = String(data.get('name') || '').trim();
+      if (!name || ui.syncing) return;
+      const desc = String(data.get('desc') || '').trim() || '一个刚刚开始的收藏主题';
+      const folderId = form.dataset.folder;
+      if (connectionMode !== 'bilibili') {
+        const color = String(data.get('color') || '#fb7299'); const soft = `${color}14`; snapshot();
+        if (folderId) Object.assign(getFolder(folderId),{name,desc,color,soft});
+        else state.folders.push({id:`folder-${Date.now()}`,key:`custom-${Date.now()}`,name,desc,color,soft,icon:'folder'});
+        closeModal(); renderAll(); toast(folderId ? '收藏夹信息已更新' : `已创建「${name}」`,true); return;
+      }
+      const submit = form.querySelector('[type="submit"]'); submit.disabled = true;
+      try {
+        const folder = getFolder(folderId);
+        await api(folderId ? `/api/folders/${folderId}` : '/api/folders',{
+          method:folderId ? 'PUT' : 'POST', body:{ title:name, intro:desc, privacy:folder?.privacy || 0 }
+        });
+        closeModal(); await syncBilibili({ silent:true, force:true, rethrow:true });
+        toast(folderId ? 'B 站收藏夹已更新' : `已在 B 站创建私密收藏夹「${name}」`);
+      } catch (error) { submit.disabled = false; toast(error.message); }
+    };
+    deleteFolderConfirm = function(folderId) {
+      const folder = getFolder(folderId);
+      if (!folder) return;
+      if (String(folderId) === String(defaultFolderInfo().id)) { toast('默认收藏夹不能删除'); return; }
+      const count = state.videos.filter(video => videoSourceId(video) === String(folderId)).length;
+      if (connectionMode === 'bilibili') {
+        if (count > 0) { toast('为避免误操作，请先将收藏夹中的视频全部移出'); return; }
+        openModal(`<div class="modal-head"><div><h2>删除 B 站收藏夹「${escapeHTML(folder.name)}」？</h2><p>此操作会直接在 B 站删除这个空收藏夹。</p></div><button class="icon-btn" data-action="close-modal">${icon('x','icon-sm')}</button></div><div class="modal-body"><div class="notice">${icon('info','icon-sm')}<span>仅允许删除空收藏夹。删除后无法在本应用中撤销。</span></div></div><div class="modal-foot"><button class="btn" data-action="close-modal"><span>取消</span></button><button class="btn btn-primary" data-action="confirm-delete-folder" data-folder="${folderId}"><span>确认从 B 站删除</span></button></div>`);
+        return;
+      }
+      openModal(`<div class="modal-head"><div><h2>删除「${escapeHTML(folder.name)}」？</h2><p>收藏夹将从本地演示数据中移除。</p></div><button class="icon-btn" data-action="close-modal">${icon('x','icon-sm')}</button></div><div class="modal-body"><div class="notice">${icon('info','icon-sm')}<span>${count} 条视频会返回默认收藏夹，不会被删除。</span></div></div><div class="modal-foot"><button class="btn" data-action="close-modal"><span>取消</span></button><button class="btn btn-primary" data-action="confirm-delete-folder" data-folder="${folderId}"><span>确认删除</span></button></div>`);
+    };
+    deleteFolder = async function(folderId) {
+      if (String(folderId) === String(defaultFolderInfo().id)) { toast('默认收藏夹不能删除'); return; }
+      if (connectionMode === 'bilibili') {
+        if (state.videos.some(video => videoSourceId(video) === String(folderId))) { toast('只能删除空收藏夹'); return; }
+        try { await api(`/api/folders/${folderId}`,{ method:'DELETE' }); closeModal(); await syncBilibili({ silent:true, force:true }); toast('B 站空收藏夹已删除'); }
+        catch (error) { toast(error.message); }
+        return;
+      }
+      snapshot(); state.videos.forEach(video => { if(video.category === folderId) video.category = null; });
+      state.folders = state.folders.filter(folder => folder.id !== folderId);
+      if (getSourceFolderId() === String(folderId)) ui.sourceFolder = String(defaultFolderInfo().id);
+      closeModal(); renderAll(); toast('收藏夹已删除，视频已返回默认收藏夹',true);
+    };
+
+    document.addEventListener('click',event => {
+      const element = event.target.closest('[data-action]');
+      if (!element) return;
+      const action = element.dataset.action;
+      if (action === 'connect') connectionMode === 'bilibili' ? showAccount() : showLogin();
+      if (action === 'refresh-qr') startQrLogin();
+      if (action === 'demo-mode') { connectionMode = 'demo'; hasRealData = false; state = loadState(); initializeSuggestions(); closeModal(); renderAll(); }
+      if (action === 'logout') logoutBilibili();
+      if (action === 'sync-now') { closeModal(); syncBilibili(); }
+    });
+
+    async function initBilibili() {
+      if (new URLSearchParams(location.search).get('demo') === '1') {
+        connectionMode = 'demo'; hasRealData = false; state = loadState(); initializeSuggestions();
+        $('#connection-status').textContent = '演示模式 · 不请求 B 站账号数据';
+        renderAll(); return;
+      }
+      if (!['127.0.0.1','localhost'].includes(location.hostname)) {
+        $('#connection-status').textContent = '演示模式 · 本地版可连接真实 B 站';
+        updateHeader(); return;
+      }
+      try {
+        const payload = await api('/api/status');
+        if (payload.login) {
+          connectionMode = 'bilibili';
+          if (!hasRealData) {
+            state = { folders:[], videos:[], defaultFolder:null, user:payload.user, syncedAt:null, syncErrors:[], organizedCount:0 };
+            renderAll();
+          }
+          await syncBilibili();
+        }
+        else { updateHeader(); showLogin(); }
+      } catch (error) {
+        connectionMode = 'demo';
+        $('#connection-status').textContent = '本地服务未连接 · 当前为演示模式';
+        updateHeader();
+      }
+    }
+    window.cangxuBili = { sync:() => syncBilibili(), login:showLogin, logout:logoutBilibili };
+    initBilibili();
+  </script>
+
+  <script>
+    /* =========================================================
+       快捷分类：任意来源逐条拖拽暂存、统一确认与 5 秒自适应预览
+       ========================================================= */
+    const quickStage = new Map();
+    let quickIndex = 0;
+    let quickDrag = null;
+    let quickLastDragAt = 0;
+    let quickPreviewTimer = null;
+    let quickPreviewVideoId = null;
+    let quickPreviewRemaining = 0;
+    let quickPreviewToken = 0;
+    const quickBaseUpdateHeader = updateHeader;
+    const quickBaseCloseModal = closeModal;
+
+    function quickPending() {
+      return pendingVideos().filter(video => !quickStage.has(video.id));
+    }
+    function reconcileQuickStage() {
+      [...quickStage.entries()].forEach(([id,folderId]) => {
+        const video = getVideo(id);
+        if (!video || video.ignored || !getFolder(folderId) || videoSourceId(video) === String(folderId)) quickStage.delete(id);
+      });
+    }
+    function currentQuickVideo() {
+      const queue = quickPending();
+      if (!queue.length) return null;
+      quickIndex = ((quickIndex % queue.length) + queue.length) % queue.length;
+      return queue[quickIndex];
+    }
+    function updateQuickBadge() {
+      const count = quickStage.size;
+      const badge = $('#quick-staged-count');
+      badge.textContent = count;
+      badge.classList.toggle('hidden',count === 0);
+      $('#quick-confirm-count-top').textContent = count;
+      $('#quick-tray-count').textContent = `${count} 条`;
+      ['#quick-confirm-top','#quick-confirm-bottom','#quick-clear'].forEach(selector => {
+        $(selector).disabled = count === 0 || Boolean(ui.syncing);
+      });
+    }
+    function renderQuickFolders() {
+      const container = $('#quick-folder-grid');
+      const targets = targetFolders();
+      if (!targets.length) {
+        container.innerHTML = `<button class="quick-folder" data-action="add-folder" style="grid-column:1/-1;justify-content:center"><span class="folder-icon">${icon('plus')}</span><span class="quick-folder-copy"><strong>先新建一个目标收藏夹</strong><span>创建后即可拖拽分类</span></span></button>`;
+        return;
+      }
+      container.innerHTML = targets.map((folder,index) => {
+        const staged = [...quickStage.values()].filter(id => String(id) === String(folder.id)).length;
+        const existing = state.videos.filter(video => videoSourceId(video) === String(folder.id)).length;
+        return `<button class="quick-folder" data-action="quick-assign" data-folder="${folder.id}" style="--folder-color:${folder.color};--folder-soft:${folder.soft}" ${ui.syncing ? 'disabled' : ''}><span class="folder-icon">${icon(folder.icon)}</span><span class="quick-folder-copy"><strong>${index + 1}. ${escapeHTML(folder.name)}</strong><span>已有 ${existing} 条</span>${staged ? `<span class="quick-folder-staged">暂存 ${staged} 条</span>` : ''}</span></button>`;
+      }).join('');
+    }
+    function quickAspectValues(video) {
+      const width = Number(video.width || 0);
+      const height = Number(video.height || 0);
+      const ratio = width > 0 && height > 0 ? width / height : 16 / 9;
+      return { width:width || 16, height:height || 9, ratio };
+    }
+    function quickAspectStyle(video) {
+      const {width,height,ratio} = quickAspectValues(video);
+      return `--quick-aspect:${width}/${height};width:min(100%,${(66 * ratio).toFixed(2)}vh)`;
+    }
+    function applyQuickAspect(video) {
+      const cover = $('#quick-stage .quick-cover');
+      if (cover && cover.dataset.videoId === video.id) cover.style.cssText = `${quickAspectStyle(video)};--thumb:${THUMBS[video.thumb] || THUMBS.tech};background:var(--thumb)`;
+    }
+    function renderQuickStage() {
+      const container = $('#quick-stage');
+      const video = currentQuickVideo();
+      if (!video) {
+        stopQuickPreview(false);
+        delete container.dataset.videoId;
+        const waitingConfirm = quickStage.size > 0;
+        container.innerHTML = `<div class="quick-empty"><div class="empty-art">${icon(waitingConfirm ? 'check' : 'inbox','icon-lg')}</div><h2>${waitingConfirm ? '这一轮已逐条分好' : '当前收藏夹暂时为空'}</h2><p>${waitingConfirm ? '所有暂存视频都在下方清单中。可以撤回个别分类，或点击“确认并移动”统一写回。' : connectionMode === 'bilibili' ? '可切换上方“整理来源”，选择其他收藏夹继续整理。若看到限流提示，请稍后再同步。' : '当前来源没有可分类的演示视频，可切换其他收藏夹。'}</p></div>`;
+        return;
+      }
+      const changed = container.dataset.videoId !== video.id;
+      if (changed) stopQuickPreview(false);
+      container.dataset.videoId = video.id;
+      if (!changed && container.querySelector('.quick-cover')) return;
+      const queue = quickPending();
+      const cover = video.cover ? `<img src="${escapeHTML(video.cover)}" alt="${escapeHTML(video.title)}" referrerpolicy="no-referrer">` : '';
+      const suggestion = video.suggestion ? `<span>${icon('sparkles','icon-sm')}AI 建议：${escapeHTML(video.suggestion.name)}</span>` : '';
+      const canPreview = /^BV[0-9A-Za-z]+$/.test(video.bvid || '');
+      container.innerHTML = `<div class="quick-media-shell"><div class="quick-cover" data-video-id="${video.id}" style="${quickAspectStyle(video)};--thumb:${THUMBS[video.thumb] || THUMBS.tech};background:var(--thumb)">${cover}<span class="quick-preview-status" id="quick-preview-inline-count">${canPreview ? '即将自动预览 5 秒' : '当前数据无可用内嵌预览'}</span><button class="quick-drag-handle" aria-label="拖动 ${escapeHTML(video.title)} 到收藏夹" ${ui.syncing ? 'disabled' : ''}>${icon('grip','icon-sm')}<span>按住拖到收藏夹</span></button><button class="quick-preview-btn" data-action="quick-preview" data-id="${video.id}" ${canPreview ? '' : 'disabled'}>${icon('play','icon-sm')}<span>预览 5 秒</span></button><span class="quick-duration">${escapeHTML(video.duration || '—')}</span></div></div><div class="quick-video-copy"><div class="quick-progress"><span>第 <strong>${quickIndex + 1}</strong> / ${queue.length} 条待处理</span><span>已暂存 ${quickStage.size} 条</span></div><h2>${escapeHTML(video.title)}</h2><div class="quick-meta"><span>${icon('play','icon-sm')}${escapeHTML(video.up)}</span><span>${icon('clock','icon-sm')}${escapeHTML(video.date)}</span>${suggestion}</div><p class="quick-description">${escapeHTML(video.description || '这条视频没有可用简介，可打开 5 秒预览辅助判断分类。')}</p><div class="quick-card-actions"><div><button class="btn btn-sm" data-action="quick-prev" ${queue.length <= 1 ? 'disabled' : ''}>${icon('undo','icon-sm')}<span>上一条</span></button><button class="btn btn-sm" data-action="quick-next" ${queue.length <= 1 ? 'disabled' : ''}><span>跳过这条</span>${icon('chevron','icon-sm')}</button></div><span class="quick-shortcuts">← / → 切换 · 数字键 1–9 暂存 · P 重播</span></div></div>`;
+      if (changed) scheduleQuickAutoPreview(video.id);
+    }
+    function renderQuickTray() {
+      const container = $('#quick-staged-list');
+      if (!quickStage.size) {
+        container.innerHTML = `<div class="empty-state" style="padding:24px 12px"><p>还没有暂存视频。拖动大卡片，或点击目标收藏夹即可开始。</p></div>`;
+        return;
+      }
+      container.innerHTML = [...quickStage.entries()].map(([id,folderId]) => {
+        const video = getVideo(id);
+        const folder = getFolder(folderId);
+        if (!video || !folder) return '';
+        const cover = video.cover ? `<img src="${escapeHTML(video.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+        return `<div class="quick-staged-row"><div class="quick-staged-thumb">${cover}</div><span class="quick-staged-title" title="${escapeHTML(video.title)}">${escapeHTML(video.title)}</span><span class="quick-staged-target" style="color:${folder.color}">${icon('folder','icon-sm')} 移至「${escapeHTML(folder.name)}」</span><button class="icon-btn" data-action="quick-unstage" data-id="${video.id}" title="撤回这条暂存" aria-label="撤回 ${escapeHTML(video.title)} 的暂存">${icon('x','icon-sm')}</button></div>`;
+      }).join('');
+    }
+    function renderQuick() {
+      reconcileQuickStage();
+      renderQuickStage();
+      renderQuickFolders();
+      renderQuickTray();
+      updateQuickBadge();
+    }
+
+    updateHeader = function() {
+      quickBaseUpdateHeader();
+      if (ui.view === 'quick') {
+        $('#breadcrumb-title').textContent = '快捷分类';
+        renderQuick();
+      } else {
+        if (quickPreviewVideoId || quickPreviewTimer) stopQuickPreview(false);
+        updateQuickBadge();
+      }
+    };
+
+    closeModal = function() {
+      clearInterval(quickPreviewTimer);
+      quickPreviewTimer = null;
+      quickPreviewVideoId = null;
+      quickBaseCloseModal();
+    };
+
+    function stageQuickVideo(folderId, videoId) {
+      if (ui.syncing) return;
+      const video = videoId ? getVideo(videoId) : currentQuickVideo();
+      const folder = getFolder(folderId);
+      if (!video || !folder || video.ignored || videoSourceId(video) === String(folderId)) return;
+      quickStage.set(video.id,String(folderId));
+      renderQuick();
+    }
+    function moveQuickIndex(step) {
+      const queue = quickPending();
+      if (!queue.length) return;
+      quickIndex = (quickIndex + step + queue.length) % queue.length;
+      renderQuickStage();
+    }
+    function openQuickConfirm() {
+      reconcileQuickStage();
+      if (!quickStage.size) { toast('先暂存至少一条视频'); return; }
+      const groups = new Map();
+      quickStage.forEach((folderId,id) => {
+        if (!groups.has(folderId)) groups.set(folderId,[]);
+        groups.get(folderId).push(id);
+      });
+      const summary = [...groups.entries()].map(([folderId,ids]) => {
+        const folder = getFolder(folderId);
+        return `<div class="quick-confirm-group"><strong>${icon('folder','icon-sm')} ${escapeHTML(folder?.name || '未知收藏夹')}</strong><span>${ids.length} 条视频</span></div>`;
+      }).join('');
+      openModal(`<div class="modal-head"><div><h2>确认移动 ${quickStage.size} 条视频？</h2><p>将按目标收藏夹分组执行，而不是逐条弹出确认。</p></div><button class="icon-btn" data-action="close-modal" aria-label="关闭">${icon('x','icon-sm')}</button></div><div class="modal-body"><div class="quick-confirm-groups">${summary}</div><div class="notice" style="margin-top:16px">${icon('info','icon-sm')}<span>${connectionMode === 'bilibili' ? '确认后会直接写入你的 B 站账号。若中途失败，已完成的部分不会自动撤回。' : '当前为演示模式，只会修改浏览器中的示例数据。'}</span></div></div><div class="modal-foot"><button class="btn" data-action="close-modal"><span>返回检查</span></button><button class="btn btn-primary" data-action="quick-confirm-apply"><span>${connectionMode === 'bilibili' ? '确认写入 B 站' : '确认整理'}</span></button></div>`);
+    }
+    async function applyQuickStage() {
+      reconcileQuickStage();
+      if (!quickStage.size || ui.syncing) return;
+      const entries = [...quickStage.entries()];
+      if (connectionMode !== 'bilibili') {
+        snapshot();
+        entries.forEach(([id,folderId]) => {
+          const video = getVideo(id);
+          if (video) { video.category = normalizeFolderId(folderId); video.ignored = false; video.suggestion = null; }
+        });
+        quickStage.clear(); quickIndex = 0;
+        closeModal(); renderAll(); toast(`已按暂存清单整理 ${entries.length} 条视频`,true);
+        return;
+      }
+      if (!state.defaultFolder?.id) { toast('缺少默认收藏夹信息，请先重新同步'); return; }
+      const groups = new Map();
+      entries.forEach(([id,folderId]) => {
+        const video = getVideo(id);
+        if (!video) return;
+        if (!groups.has(folderId)) groups.set(folderId,{ ids:[],items:[] });
+        const group = groups.get(folderId);
+        group.ids.push(id);
+        group.items.push({ mediaId:video.mediaId, type:video.mediaType || 2, source:videoSourceId(video) });
+      });
+      closeModal();
+      ui.syncing = true; updateHeader();
+      let completed = 0;
+      let failure = null;
+      try {
+        for (const [target,group] of groups) {
+          try {
+            await api('/api/move',{ method:'POST', body:{ target,items:group.items } });
+            group.ids.forEach(id => quickStage.delete(id));
+            completed += group.items.length;
+          } catch (error) { failure = error; break; }
+        }
+        if (completed) await syncBilibili({ silent:true, force:true, rethrow:true });
+        if (failure) toast(`${completed ? `已移动 ${completed} 条，其余暂存仍保留。` : '移动未完成。'}${failure.message}`);
+        else toast(`B 站已同步：按暂存清单移动 ${completed} 条视频`);
+      } catch (error) {
+        toast(`已移动 ${completed} 条，但重新同步失败：${error.message}`);
+      } finally {
+        ui.syncing = false; quickIndex = 0; updateHeader();
+      }
+    }
+
+    function scheduleQuickAutoPreview(id) {
+      const token = ++quickPreviewToken;
+      setTimeout(() => {
+        if (token !== quickPreviewToken || ui.view !== 'quick' || $('#modal-root').firstElementChild || document.visibilityState !== 'visible') return;
+        if (currentQuickVideo()?.id === id) startQuickPreview(id,true);
+      },250);
+    }
+    function startQuickPreview(id, automatic = false) {
+      const video = getVideo(id);
+      const cover = $('#quick-stage .quick-cover');
+      if (!video || !cover || cover.dataset.videoId !== id || ui.view !== 'quick') return;
+      clearInterval(quickPreviewTimer); quickPreviewTimer = null;
+      quickPreviewToken += 1;
+      cover.querySelector('.quick-inline-player')?.remove();
+      quickPreviewVideoId = id;
+      const count = $('#quick-preview-inline-count');
+      if (!/^BV[0-9A-Za-z]+$/.test(video.bvid || '')) {
+        if (count) count.textContent = '当前数据无可用内嵌预览';
+        return;
+      }
+      const layer = document.createElement('div');
+      layer.className = 'quick-inline-player';
+      const src = `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(video.bvid)}&page=1&autoplay=1&muted=1&danmaku=0&high_quality=1`;
+      layer.innerHTML = `<iframe src="${src}" title="预览 ${escapeHTML(video.title)}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+      cover.appendChild(layer);
+      quickPreviewRemaining = 5;
+      const updateCountdown = () => {
+        const element = $('#quick-preview-inline-count');
+        if (element) element.textContent = `${automatic ? '自动' : '手动'}预览 · 剩余 ${quickPreviewRemaining} 秒`;
+      };
+      updateCountdown();
+      quickPreviewTimer = setInterval(() => {
+        quickPreviewRemaining -= 1;
+        updateCountdown();
+        if (quickPreviewRemaining <= 0) stopQuickPreview(false);
+      },1000);
+    }
+    function stopQuickPreview(manual = true) {
+      const hadPreview = Boolean(quickPreviewVideoId || quickPreviewTimer || $('#quick-stage .quick-inline-player'));
+      clearInterval(quickPreviewTimer); quickPreviewTimer = null;
+      quickPreviewToken += 1;
+      $('#quick-stage .quick-inline-player')?.remove();
+      quickPreviewVideoId = null; quickPreviewRemaining = 0;
+      const count = $('#quick-preview-inline-count');
+      if (count && hadPreview) count.textContent = manual ? '预览已停止 · 点击可重播' : '5 秒预览已结束 · 点击可重播';
+    }
+    function openQuickPreview(id) {
+      startQuickPreview(id,false);
+      $('#quick-stage .quick-cover')?.scrollIntoView({behavior:'smooth',block:'center'});
+    }
+    const quickBaseOpenModal = openModal;
+    openModal = function(content) { stopQuickPreview(false); quickBaseOpenModal(content); };
+
+    document.addEventListener('load',event => {
+      const image = event.target;
+      if (!image.matches?.('.quick-cover > img') || !image.naturalWidth || !image.naturalHeight) return;
+      const id = image.closest('.quick-cover')?.dataset.videoId;
+      const video = getVideo(id);
+      if (video && (!Number(video.width) || !Number(video.height))) {
+        video.width = image.naturalWidth; video.height = image.naturalHeight;
+        applyQuickAspect(video);
+      }
+    },true);
+
+    document.addEventListener('click',event => {
+      const element = event.target.closest('[data-action]');
+      if (!element) return;
+      const action = element.dataset.action;
+      const id = element.dataset.id;
+      if (action === 'quick-assign' && Date.now() - quickLastDragAt > 300) {
+        const video = currentQuickVideo();
+        if (video) stageQuickVideo(element.dataset.folder,video.id);
+      }
+      if (action === 'quick-prev') moveQuickIndex(-1);
+      if (action === 'quick-next') moveQuickIndex(1);
+      if (action === 'quick-unstage') {
+        quickStage.delete(id);
+        const queue = quickPending();
+        const index = queue.findIndex(video => video.id === id);
+        if (index >= 0) quickIndex = index;
+        renderQuick();
+      }
+      if (action === 'quick-clear') {
+        quickStage.clear(); quickIndex = 0; renderQuick(); toast('已清空暂存清单，没有移动任何视频');
+      }
+      if (action === 'quick-finish') openQuickConfirm();
+      if (action === 'quick-confirm-apply') applyQuickStage();
+      if (action === 'quick-preview') openQuickPreview(id);
+      if (action === 'quick-preview-stop') stopQuickPreview(true);
+      if (action === 'quick-preview-replay') startQuickPreview(id);
+    });
+
+    document.addEventListener('pointerdown',event => {
+      const handle = event.target.closest('.quick-drag-handle');
+      if (!handle || event.button !== 0 || ui.view !== 'quick' || ui.syncing) return;
+      const video = currentQuickVideo();
+      if (!video) return;
+      quickDrag = { pointerId:event.pointerId, startX:event.clientX, startY:event.clientY, videoId:video.id, title:video.title, active:false, ghost:null, target:null };
+      handle.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    document.addEventListener('pointermove',event => {
+      if (!quickDrag || event.pointerId !== quickDrag.pointerId) return;
+      if (!quickDrag.active && Math.hypot(event.clientX-quickDrag.startX,event.clientY-quickDrag.startY) < 7) return;
+      if (!quickDrag.active) {
+        quickDrag.active = true;
+        quickDrag.ghost = document.createElement('div');
+        quickDrag.ghost.className = 'quick-drag-ghost';
+        quickDrag.ghost.textContent = quickDrag.title;
+        document.body.appendChild(quickDrag.ghost);
+        document.body.classList.add('quick-dragging');
+      }
+      event.preventDefault();
+      if (event.clientY < 72) window.scrollBy(0,-18);
+      else if (event.clientY > window.innerHeight - 72) window.scrollBy(0,18);
+      const ghostWidth = Math.min(320,window.innerWidth * .7);
+      quickDrag.ghost.style.left = `${Math.max(8,Math.min(window.innerWidth - ghostWidth - 8,event.clientX + 14))}px`;
+      quickDrag.ghost.style.top = `${Math.min(window.innerHeight - 54,event.clientY + 14)}px`;
+      const target = document.elementFromPoint(event.clientX,event.clientY)?.closest('.quick-folder');
+      if (target !== quickDrag.target) {
+        quickDrag.target?.classList.remove('drop-active');
+        quickDrag.target = target || null;
+        quickDrag.target?.classList.add('drop-active');
+      }
+    },{ passive:false });
+    function endQuickDrag(event,cancelled = false) {
+      if (!quickDrag || event.pointerId !== quickDrag.pointerId) return;
+      const current = quickDrag;
+      const folderId = !cancelled && current.active ? current.target?.dataset.folder : null;
+      current.target?.classList.remove('drop-active');
+      current.ghost?.remove();
+      document.body.classList.remove('quick-dragging');
+      quickDrag = null;
+      if (current.active) {
+        quickLastDragAt = Date.now();
+        event.preventDefault();
+        if (folderId) stageQuickVideo(folderId,current.videoId);
+      }
+    }
+    document.addEventListener('pointerup',event => endQuickDrag(event));
+    document.addEventListener('pointercancel',event => endQuickDrag(event,true));
+
+    document.addEventListener('keydown',event => {
+      if (ui.view !== 'quick' || $('#modal-root').firstElementChild || ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+      if (event.key === 'ArrowLeft') { event.preventDefault(); moveQuickIndex(-1); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); moveQuickIndex(1); }
+      if (event.key.toLowerCase() === 'p') {
+        const video = currentQuickVideo(); if (video) { event.preventDefault(); openQuickPreview(video.id); }
+      }
+      if (/^[1-9]$/.test(event.key)) {
+        const folder = targetFolders()[Number(event.key) - 1];
+        const video = currentQuickVideo();
+        if (folder && video) { event.preventDefault(); stageQuickVideo(folder.id,video.id); }
+      }
+    });
+
+    updateQuickBadge();
+    if (ui.view === 'quick') renderQuick();
+  </script>
+</body>
+</html>
