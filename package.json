@@ -1,0 +1,27 @@
+{
+  "name": "cangxu-bilibili",
+  "version": "2.2.0",
+  "private": true,
+  "description": "藏序：扫码连接 B 站，用拖拽、快捷分类与 AI 建议整理真实收藏夹。",
+  "author": "zouhao2004",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zouhao2004/cangxu-bilibili.git"
+  },
+  "keywords": [
+    "bilibili",
+    "favorites",
+    "bookmark-manager",
+    "nodejs",
+    "vanilla-javascript",
+    "local-first"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js"
+  }
+}
